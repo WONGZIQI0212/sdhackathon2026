@@ -1,5 +1,37 @@
-data/
+# Local runtime state from the existing Node prototype
+/data/project.json
+/data/project.json.tmp
+/data/*.tmp
+/runtime/
+
+# Research inputs and generated files; commit only curated, licensed subsets
+/data/raw/*
+!/data/raw/.gitkeep
+/data/processed/**/*.tmp
+
+# Local dependencies, environments and Python caches
 node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+frontend/dist/
+frontend/.vite/
+
+# Local environment files and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+
+# Existing local QA/runtime artifacts
 *.log
 .sites-runtime/
 .sites-checkout/
@@ -7,3 +39,5 @@ node_modules/
 elmina-osm.xml
 elmina-study-osm.xml
 elmina-discovery.json
+
+# Keep the CURRENT served dist/ assets tracked; only frontend/dist/ is generated later.

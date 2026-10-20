@@ -252,3 +252,15 @@ QuietSense aims to provide earlier design feedback, clearer intervention compari
 As defined in the requirements, prototype success means a user can select a building, compare floors and façades, apply at least two interventions, and understand how results depend on assumptions and uncertainty.
 
 Future work includes measured-data validation, explainable comfort profiles, additional neighborhoods, indoor estimates, budget optimization, building information models, and more detailed acoustic engines.
+
+
+## Reviewed development structure
+
+A directory scaffold for the proposed React/TypeScript + FastAPI architecture is
+now reserved under `frontend/`, `backend/`, `data/` and the future test folders.
+See [architecture](docs/architecture.md), [backend development guide](docs/backend-development.md)
+and [proposed API](docs/api.md). These folders are a development plan, not a completed
+migration. The working app still starts with `npm start` using `server.cjs` and `dist/`.
+
+Run `node scripts/check-scaffold.cjs` to check the tracked directory scaffold.
+The existing `npm test` command continues to run the current prototype tests.
