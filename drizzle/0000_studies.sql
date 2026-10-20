@@ -1,0 +1,5 @@
+CREATE TABLE studies (
+  id TEXT PRIMARY KEY NOT NULL,
+  payload TEXT NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 0
+);
