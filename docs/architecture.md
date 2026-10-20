@@ -46,3 +46,7 @@ First implement a runnable FastAPI health/site slice and typed schemas. Next imp
 Implementing a reference-based TNM model is a separate model upgrade with independent numerical checks and local validation. A framework migration alone does not improve acoustic accuracy.
 
 Coordinates exchanged as GeoJSON use WGS84 longitude/latitude. Calculations require a documented metric projection and vertical convention. Distinguish ground elevation, receiver height above ground and building height; do not treat a surface model as bare-earth elevation.
+
+## Current migration foundation
+
+The newer [backend implementation plan](backend-implementation-plan.md) selects Node.js/TypeScript/Fastify with PostgreSQL/PostGIS for the first migration. Its initial runnable implementation is in `backend/src/`; see [backend-foundation.md](backend-foundation.md). The existing FastAPI directory reservations describe the earlier proposal and are not an active Python service. The original Node launcher remains available while the isolated development API runs on port 8788.

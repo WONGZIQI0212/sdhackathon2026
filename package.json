@@ -6,7 +6,14 @@
     "start": "node backend/server.cjs",
     "test": "node --test frontend/tests/*.test.cjs backend/tests/*.test.cjs",
     "build": "node backend/scripts/build-worker.cjs",
-    "import:elmina": "node backend/scripts/import-elmina.cjs"
+    "import:elmina": "node backend/scripts/import-elmina.cjs",
+    "backend:start": "npm --prefix backend start",
+    "backend:dev": "npm --prefix backend run dev",
+    "backend:test": "npm --prefix backend test",
+    "backend:typecheck": "npm --prefix backend run typecheck",
+    "backend:migrate": "npm --prefix backend run db:migrate",
+    "backend:seed": "npm --prefix backend run db:seed",
+    "backend:import": "npm --prefix backend run import:legacy --"
   },
   "engines": {
     "node": ">=20"

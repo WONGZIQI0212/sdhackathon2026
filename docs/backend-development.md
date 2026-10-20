@@ -1,6 +1,6 @@
 # Backend development guide
 
-Status: future implementation guide. The active backend is the existing Node service in `backend/server.cjs` and `backend/lib/`. No FastAPI service is implemented by this scaffold.
+Status: original FastAPI-oriented guidance; the current migration follows the Node-first [implementation plan](backend-implementation-plan.md). See the runnable [backend foundation](backend-foundation.md). The active backend is the existing Node service in `backend/server.cjs` and `backend/lib/`. No FastAPI service is implemented by this scaffold.
 
 ## Boundaries
 

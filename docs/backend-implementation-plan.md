@@ -1,6 +1,6 @@
 # QuietSense backend implementation plan
 
-Prepared: 21 October 2026. Status: proposed implementation plan; no backend migration or dependency installation has been performed.
+Prepared: 21 October 2026. Status: initial Node/TypeScript foundation implemented; PostgreSQL/PostGIS cutover and later phases remain pending.
 
 ## 1. Objective and assumptions
 
@@ -204,7 +204,7 @@ Phases 0–5 total approximately **21–32 focused developer days**. Allow rough
 
 ## 12. Immediate implementation backlog
 
-- [ ] Confirm Node-first versus a required FastAPI API; keep the acoustic engine unchanged during the first migration.
+- [x] Use the Node-first path for this migration; reuse the existing acoustic engine unchanged.
 - [ ] Create `backend/` with API, database, jobs, imports, reports, and access modules; extract a versioned engine package from `dist/model.js` without changing outputs.
 - [ ] Add PostgreSQL/PostGIS development configuration and initial SQL migrations.
 - [ ] Define project/study identifiers, revision checks, snapshot schemas, and option-slot constraints.
@@ -216,3 +216,9 @@ Phases 0–5 total approximately **21–32 focused developer days**. Allow rough
 - [ ] Complete backup restore, worker recovery, and pilot acceptance checks.
 
 The first implementation milestone should be **the existing Elmina workflow running against PostgreSQL/PostGIS with unchanged historical results**. Add the job worker next; building-envelope predictions follow after the core system and supporting acoustic data are ready.
+
+## Implementation progress
+
+The first runnable foundation is documented in [backend-foundation.md](backend-foundation.md). `backend/src/` implements Fastify, versioned health/site/project/draft contracts, generated OpenAPI, structured errors, revision checks, JSON/PostgreSQL repository adapters, transactional SQL migrations, Elmina spatial seeding and a dry-run-first legacy importer. Original `/api/*` workflows are served through a compatibility adapter. The local development API uses port 8788 and isolated JSON storage unless `DATABASE_URL` is set.
+
+The original app and its historical results remain intact. PostgreSQL/PostGIS and Docker were unavailable on the development machine, so the real-database integration test is explicitly skipped unless `TEST_DATABASE_URL` is supplied. The database-backed Elmina completion gate has not yet been claimed. Worker jobs, authentication/project membership, reviewed import APIs, production operations and cutover remain subsequent work.

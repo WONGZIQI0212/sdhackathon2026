@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "directory_scaffold_only",
+  "status": "legacy_scaffold_with_node_backend_foundation",
   "current_entrypoint": "backend/server.cjs",
   "current_frontend": "frontend/public/",
   "reserved_directories": [
@@ -31,7 +31,6 @@
     "frontend/tests"
   ],
   "planned_files_not_implemented": [
-    "docker-compose.yml",
     "frontend/package.json",
     "frontend/vite.config.ts",
     "frontend/index.html",
@@ -59,7 +58,6 @@
     "frontend/src/types/simulation.ts",
     "frontend/src/styles/main.css",
     "backend/pyproject.toml",
-    "backend/Dockerfile",
     "backend/app/main.py",
     "backend/app/core/config.py",
     "backend/app/core/logging.py",
@@ -102,6 +100,9 @@
     "No React/FastAPI migration performed.",
     "No acoustic-model upgrade performed.",
     "Existing npm commands remain authoritative.",
-    "Directory reservations use non-empty .gitkeep files for browser upload."
-  ]
+    "Directory reservations use non-empty .gitkeep files for browser upload.",
+    "Node-first backend foundation implemented under backend/src; PostgreSQL cutover remains pending."
+  ],
+  "migration_entrypoint": "backend/src/server.ts",
+  "migration_guide": "docs/backend-foundation.md"
 }
