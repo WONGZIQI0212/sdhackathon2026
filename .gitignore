@@ -1,0 +1,9 @@
+data/
+node_modules/
+*.log
+.sites-runtime/
+.sites-checkout/
+.qa-elmina/
+elmina-osm.xml
+elmina-study-osm.xml
+elmina-discovery.json

@@ -1,0 +1,14 @@
+{
+  "name": "quietsense-mvp",
+  "version": "0.3.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node --test tests/model.test.cjs tests/service.test.cjs tests/worker.test.cjs tests/launcher.test.cjs tests/elmina.test.cjs tests/map.test.cjs",
+    "build": "node scripts/build-worker.cjs",
+    "import:elmina": "node scripts/import-elmina.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,16 @@
+QUIETSENSE MVP — HOW TO OPEN
+
+1. Extract the ZIP completely.
+2. Install Node.js 20+ from https://nodejs.org if it is not already installed.
+3. Double-click START-QUIETSENSE.cmd.
+4. Keep its terminal window open. Your browser opens http://localhost:8787.
+
+No npm installation or API key is required.
+Do not open index.html alone: the MVP needs its backend.
+
+FIRST DEMO:
+Calculate & lock baseline -> select Playground -> Add at coordinates
+(490, 510) -> Recalculate preview -> Calculate & save option.
+
+Use the building/floor/facade controls and frequency selector to inspect results.
+See README.md for the full workflow and limitations.
