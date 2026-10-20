@@ -7,7 +7,7 @@
 - Selection date: 20 October 2026.
 - Study window: WGS84 west/south/east/north `[101.502, 3.172, 101.522, 3.187]`; a project window, not an official park or township boundary.
 - Target receivers: park locations and nearby residential façades, with floor counts verified for each building.
-- Current status: real OSM geometry integrated; field measurements and observed traffic have not been imported. The bundled dataset contains 785 buildings, 379 road sections, and 19 green/water areas. See [dataset documentation](../datasets/README.md).
+- Current status: real OSM geometry integrated; field measurements and observed traffic have not been imported. The bundled dataset contains 785 buildings, 379 road sections, and 19 green/water areas. See [dataset documentation](datasets.md).
 
 Sime Darby Property describes the township and its 300-acre Central Park on its [official City of Elmina page](https://www.simedarbyproperty.com/city-of-elmina). That description identifies the location but is not a survey boundary or a noise dataset.
 

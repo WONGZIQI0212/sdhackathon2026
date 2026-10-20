@@ -2,7 +2,7 @@
 
 Status: design notes. `/api/v1` below is a proposal and is not implemented.
 
-The current Node application exposes health, studies, project and report reads, and actions for opening a study, editing a draft, locking a baseline, previewing, saving/deleting scenarios and resetting. The current `server.cjs` implementation remains authoritative for exact paths and payloads during migration.
+The current Node application exposes health, studies, project and report reads, and actions for opening a study, editing a draft, locking a baseline, previewing, saving/deleting scenarios and resetting. The current `backend/server.cjs` implementation remains authoritative for exact paths and payloads during migration.
 
 ## Proposed versioned API
 

@@ -1,0 +1,93 @@
+﻿const fs=require('node:fs'),vm=require('node:vm'),test=require('node:test'),assert=require('node:assert/strict');
+const M=require('../public/model.js'),G=require('../public/map-geometry.js');
+function harness(){
+ const nodes=new Map(),listeners={},canvas={getBoundingClientRect:()=>({left:0,top:0,right:1000,bottom:950}),classList:{add(){},remove(){}},style:{},addEventListener(type,fn){listeners['canvas:'+type]=fn;}};
+ const document={getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'',hidden:true});return nodes.get(id);},addEventListener(type,fn){listeners[type]=fn;}};
+ const context={window:{addEventListener(){}},document,QuietModel:M,QuietMapGeometry:G,structuredClone,Date,console};vm.runInNewContext(fs.readFileSync(require.resolve('../public/city.js'),'utf8'),context);
+ const city=Object.create(context.window.QuietCity.prototype),calls=[];let pan=true;
+ Object.assign(city,{canvas,G,data:{draft:M.defaultInput(),busy:false},ready:true,mode:'scenario',map:{getCanvas:()=>canvas,unproject:([x,y])=>{const [lng,lat]=G.lngLat(city.data.draft,{x,y});return{lng,lat};},dragPan:{isEnabled:()=>pan,disable(){pan=false;},enable(){pan=true;}},project:([lng,lat])=>G.local(city.data.draft,{lng,lat}),queryRenderedFeatures:()=>[]},draw(){},onPlace:p=>calls.push(['place',p]),onMove:(id,p)=>calls.push(['move',id,p]),onRotate:(id,angle)=>calls.push(['rotate',id,angle])});city.installPointerEditing();
+ const event=(x,y)=>({pointerId:1,button:0,clientX:x,clientY:y,currentTarget:{setPointerCapture(){},releasePointerCapture(){}},preventDefault(){},stopImmediatePropagation(){}});
+ return{city,calls,listeners,event,pan:()=>pan};
+}
+test('palette drag previews without mutation, commits once on release, and restores panning',()=>{
+ const h=harness(),original=structuredClone(h.city.data.draft);h.city.beginPaletteDrag(h.event(1100,200),'barrier');assert.equal(h.pan(),false);h.listeners.pointermove(h.event(500,500));assert.equal(h.city.movePreview.elements.at(-1).type,'barrier');assert.deepEqual(h.city.data.draft,original);h.listeners.pointerup(h.event(500,500));assert.equal(h.calls.length,1);assert.equal(h.calls[0][0],'place');assert.ok(Math.abs(h.calls[0][1].x-500)<.01);assert.equal(h.pan(),true);assert.equal(h.city.movePreview,null);
+});
+test('outside-map drops, Escape cancellation, and pointer cancellation discard previews',()=>{
+ for(const cancel of ['outside','escape','pointercancel']){const h=harness();h.city.beginPaletteDrag(h.event(1100,200),'tree');h.listeners.pointermove(h.event(500,500));if(cancel==='outside')h.listeners.pointerup(h.event(1200,500));else if(cancel==='escape')h.city.cancelGesture();else h.listeners.pointercancel();assert.equal(h.calls.length,0);assert.equal(h.pan(),true);assert.equal(h.city.movePreview,null);}
+});
+test('direct drag retains grab offset and commits movement only at release',()=>{
+ const h=harness(),e={...M.defaults('barrier',500,500),id:'barrier'};h.city.data.draft.elements.push(e);h.city.beginGesture(h.event(510,510),{kind:'move',id:e.id,original:e,offset:{x:-10,y:-10}});h.listeners.pointermove(h.event(610,610));assert.equal(h.calls.length,0);assert.equal(h.city.data.draft.elements.at(-1).x,500);h.listeners.pointerup(h.event(610,610));assert.equal(h.calls[0][0],'move');assert.ok(Math.abs(h.calls[0][2].x-600)<.01);
+});
+test('rotation gesture follows pointer angle and cancellation keeps original orientation',()=>{
+ const h=harness(),e={...M.defaults('barrier',500,500),id:'barrier'};h.city.data.draft.elements.push(e);h.city.beginGesture(h.event(600,500),{kind:'rotate',id:e.id,original:e,startAngle:0});h.listeners.pointerup(h.event(500,600));assert.deepEqual(h.calls[0],['rotate','barrier',90]);assert.equal(e.rotation,0);
+});
+test('barrier rotation wraps angles, preserves snapshots and changes acoustic geometry',()=>{
+ const input=M.defaultInput(),e={...M.defaults('barrier',500,500),id:'barrier'};input.elements.push(e);const before=structuredClone(input),rotated=G.rotateElement(input,e.id,-270);assert.equal(rotated.elements.at(-1).rotation,90);assert.deepEqual(input,before);assert.notDeepEqual(M.endpoints(e),M.endpoints(rotated.elements.at(-1)));assert.throws(()=>G.rotateElement(input,e.id,NaN),/finite/);assert.equal(G.rotateElement(input,'r1',90).elements[0].rotation,90);
+});
+test('building selection highlights exactly one building and follows receiver changes',()=>{
+ const draft=M.defaultInput(),base={draft,receiver:{type:'building',building:draft.town.buildings[0].id,floor:1,facade:'east'}};
+ for(const b of draft.town.buildings.slice(0,3)){base.receiver.building=b.id;const scene=G.scene(base);assert.deepEqual(scene.buildings.features.filter(f=>f.properties.selected).map(f=>f.id),[b.id]);}base.receiver.type='grid';base.receiver.grid='g0';assert.equal(G.scene(base).buildings.features.filter(f=>f.properties.selected).length,0);
+});
+test('detailed building picking intersects walls and chooses nearest building',()=>{
+ const THREE=require('../public/vendor/three.min.js'),window={THREE};vm.runInNewContext(fs.readFileSync(require.resolve('../public/neighborhood-3d.js'),'utf8'),{window,QuietMapGeometry:G});const layer=Object.create(window.QuietNeighborhood3D.prototype),projection=new THREE.Matrix4().makeScale(.01,.01,.01);Object.assign(layer,{enabled:true,transform:new THREE.Matrix4(),camera:{projectionMatrixInverse:projection.clone().invert()},map:{getCanvas:()=>({clientWidth:200,clientHeight:200})},buildingPickData:[{id:'low',x:0,y:0,w:20,d:20,floors:2},{id:'high',x:0,y:0,w:20,d:20,floors:4}]});assert.equal(layer.pick({x:110,y:90}),'low');assert.equal(layer.pick({x:180,y:20}),null);
+ // Look horizontally through the walls, with the building roof outside the ray.
+ const camera=new THREE.PerspectiveCamera(60,1,.1,1000);camera.up.set(0,0,1);camera.position.set(10,-100,3);camera.lookAt(10,10,3);camera.updateMatrixWorld();const combined=camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse);layer.camera.projectionMatrixInverse=combined.invert();assert.equal(layer.pick({x:100,y:100}),'low');
+});
+
+test('fixed OSM roads and baseline mode cannot start a direct editing gesture',()=>{
+ const h=harness();h.city.beforeEdit=()=>true;h.city.onPick=()=>assert.fail('Fixed roads must not be selected by the drag handler');h.city.data.draft.elements[0].path=[{x:0,y:0},{x:100,y:100}];h.city.map.queryRenderedFeatures=()=>[{properties:{elementId:'r1'}}];h.listeners['canvas:pointerdown'](h.event(500,500));assert.equal(h.city.gesture,undefined);h.city.mode='baseline';h.city.map.queryRenderedFeatures=()=>[{properties:{elementId:'r2'}}];h.listeners['canvas:pointerdown'](h.event(500,500));assert.equal(h.city.gesture,undefined);assert.equal(h.pan(),true);
+});
+
+test('complex and concave footprints use triangulated flat roofs instead of overlapping guessed roof sections',()=>{
+ const rectangle=[{x:0,y:0},{x:20,y:0},{x:20,y:10},{x:0,y:10}];assert.equal(G.simpleRoof(rectangle),true);assert.equal(G.simpleRoof(rectangle.toReversed()),true);assert.equal(G.simpleRoof([{x:0,y:0},{x:20,y:0},{x:7,y:3},{x:0,y:10}]),false);assert.equal(G.simpleRoof([{x:0,y:0},{x:20,y:0},{x:20,y:5},{x:5,y:5},{x:5,y:20},{x:0,y:20}]),false);
+});
+test('heatmap distinguishes absolute levels and change directions with stronger visible cells',()=>{
+ const draft=M.defaultInput(),base={input:draft,results:{grid:[{id:'g0',x:100,y:100,dBA:50,bands:[50,50,50,50,50,50]}],receivers:{}}},active={...base,results:{...base.results,grid:[{...base.results.grid[0],dBA:60}]}};
+ const input={draft,base,active,receiver:{type:'grid',grid:'g0'}};const absolute=G.scene(input),change=G.scene({...input,mode:'change'});assert.ok(absolute.cells.features[0].properties.opacity>=.8);assert.ok(change.cells.features[0].properties.opacity>=.8);assert.notEqual(G.color(40),G.color(80));assert.notEqual(G.color(-5,true),G.color(5,true));assert.deepEqual(G.scene({...input,active:null,base:null}).cells.features,[]);
+});
+test('loading indicator persists during overlapping jobs and clears after success or failure',async()=>{
+ const source=fs.readFileSync(require.resolve('../public/app.js'),'utf8'),start=source.indexOf('const loadingJobs='),end=source.indexOf("$('calculateBaseline').onclick",start),nodes=new Map();
+ const context={busy:false,liveGeneration:0,liveTimer:null,clearTimeout,setTimeout,requestAnimationFrame:fn=>fn(),applyEditor:()=>true,persistDraft:async()=>{},refresh(){},showError(){},toast(){},document:{querySelector:()=>({setAttribute(){}})},$:id=>{if(!nodes.has(id))nodes.set(id,{hidden:true,textContent:'',style:{setProperty(){}}});return nodes.get(id);}};vm.createContext(context);vm.runInContext(source.slice(start,end),context);
+ const a=context.beginLoading('Baseline'),b=context.beginLoading('Preview');context.updateLoading(b,50);assert.equal(nodes.get('calculationProgress').value,50);assert.equal(nodes.get('calculationPercent').textContent,'50%');context.updateLoading(b,20);assert.equal(nodes.get('calculationProgress').value,50);context.endLoading(a);assert.equal(nodes.get('calculationLoading').hidden,false);assert.equal(nodes.get('calculationLoadingText').textContent,'Preview');context.endLoading(b);assert.equal(nodes.get('calculationLoading').hidden,true);
+ for(const fail of [false,true]){let release;const waiting=new Promise(resolve=>release=resolve),running=context.operation(async()=>{await waiting;if(fail)throw Error('Calculation failed');},'Calculating baseline');assert.equal(nodes.get('calculationLoading').hidden,false);assert.equal(context.busy,true);release();await running;assert.equal(nodes.get('calculationLoading').hidden,true);assert.equal(context.busy,false);}
+});
+
+test('every placed tool rotates and can be dragged repeatedly after rotation',()=>{
+ for(const type of ['road','barrier','tree','trees','bamboo','playground']){const h=harness(),e={...M.defaults(type,400.1,400.2),id:'placed'};h.city.data.draft.elements.push(e);h.city.beforeEdit=()=>true;h.city.onPick=()=>{};h.city.map.queryRenderedFeatures=()=>[{properties:{elementId:e.id}}];h.city.onMove=(id,p)=>{h.city.data.draft=G.moveElement(h.city.data.draft,id,p);};h.city.data.draft=G.rotateElement(h.city.data.draft,e.id,123);for(let i=0;i<2;i++){const current=h.city.data.draft.elements.at(-1);h.listeners['canvas:pointerdown'](h.event(current.x,current.y));assert.equal(h.city.gesture.kind,'move');h.listeners.pointerup(h.event(current.x+10.3,current.y+20.4));assert.equal(h.pan(),true);}const moved=h.city.data.draft.elements.at(-1);assert.ok(Math.abs(moved.x-420.7)<.01);assert.equal(moved.rotation,123);}
+});
+test('hit testing can grab a small placed element near its projected centre',()=>{
+ const h=harness();h.city.data.draft.elements.push({...M.defaults('tree',500,500),id:'small'});h.city.map.queryRenderedFeatures=()=>[];assert.equal(h.city.editableHit({x:510,y:510}).properties.elementId,'small');assert.equal(h.city.editableHit({x:900,y:900}),null);
+});
+test('render plan removes duplicate footprints and shared walls without mutating study data',()=>{
+ const a={id:'a',x:0,y:0,w:10,d:10,floors:2},b={id:'b',x:10,y:0,w:10,d:10,floors:2},duplicate={...a,id:'duplicate'},input=[a,b,duplicate],copy=structuredClone(input),plan=G.buildingRenderPlan(input);assert.equal(plan.buildings.length,2);assert.equal(plan.sharedEdges.size,1);assert.deepEqual(input,copy);
+});
+test('editor accepts fractional positions and exposes rotation for all placed tools',()=>{
+ const source=fs.readFileSync(require.resolve('../public/app.js'),'utf8'),start=source.indexOf('function inputField('),end=source.indexOf('function applyEditor(',start);
+ for(const type of ['road','barrier','tree','trees','bamboo','playground']){const nodes=new Map(),draft=M.defaultInput();draft.elements.push({...M.defaults(type,400.1,400.2),id:'edit'});const context={draft,selectedElement:'edit',M,names:{[type]:type},esc:String,rm:String,$:id=>{if(!nodes.has(id))nodes.set(id,{});return nodes.get(id);}};vm.createContext(context);vm.runInContext(source.slice(start,end),context);context.renderEditor();const html=nodes.get('elementEditor').innerHTML;assert.match(html,/name="x"[^>]*step="0.1"/);assert.match(html,/name="y"[^>]*step="0.1"/);assert.match(html,/name="rotation"/);}
+});
+
+test('contoured surface is hottest at a playground centre and falls outward symmetrically',async()=>{
+ const input=M.defaultInput();input.elements=[{...M.defaults('playground',500,475),id:'play'}];input.conditions.windStrength=0;const progress=[];const results=await M.calculateAsync(input,p=>progress.push(p));const record={input,results},field=G.noiseField(record);assert.ok(field.xs.includes(500));assert.ok(field.ys.includes(475));const centre=G.fieldValue(field,500,475),near=G.fieldValue(field,525,475),far=G.fieldValue(field,650,475);assert.ok(centre>near&&near>far);assert.ok(Math.abs(G.fieldValue(field,450,475)-G.fieldValue(field,550,475))<.1);assert.equal(progress[0].percent,0);assert.equal(progress.at(-1).percent,100);assert.ok(progress.every((p,i)=>!i||p.completed>=progress[i-1].completed));const image=G.heatmapImage(record,null,'scenario','dBA',101);assert.equal(image.pixels.length,image.width*image.height*4);assert.ok(image.pixels.some(v=>v>0));assert.equal(results.grid.length,M.gridPoints(input).length);
+});
+test('contours disappear without results and change view compares matching physical positions',()=>{
+ assert.equal(G.heatmapImage(null,null),null);const input=M.defaultInput(),field={xs:[0,1000],ys:[0,950],samples:Array.from({length:4},()=>[50,50,50,50,50,50,50])},base={input,results:{noiseSurface:field}},active={input,results:{noiseSurface:{...field,samples:Array.from({length:4},()=>[60,60,60,60,60,60,60])}}};assert.equal(G.fieldValue(field,500,400),50);const image=G.heatmapImage(active,base,'change','dBA',5);assert.ok(image.pixels[0]>image.pixels[1]);assert.equal(G.heatmapImage(active,null,'change'),null);
+});
+
+test('detailed 3D renders a visible heatmap above ground with correct orientation and toggle support',()=>{
+ const THREE=require('../public/vendor/three.min.js'),window={THREE};vm.runInNewContext(fs.readFileSync(require.resolve('../public/neighborhood-3d.js'),'utf8'),{window,QuietMapGeometry:G,QuietModel:M});const layer=Object.create(window.QuietNeighborhood3D.prototype);Object.assign(layer,{renderer:{},scene:new THREE.Scene(),map:{triggerRepaint(){}},enabled:true});const input=M.defaultInput();layer.setHeatmap({width:4,height:4},input,true,.8);const mesh=layer.heatmapMesh;assert.equal(mesh.visible,true);assert.equal(mesh.material.opacity,.8);assert.ok(mesh.position.z>.09);assert.equal(mesh.material.depthWrite,false);assert.equal(mesh.material.depthTest,true);const positions=mesh.geometry.attributes.position,uv=mesh.geometry.attributes.uv;for(let i=0;i<positions.count;i++){const y=positions.getY(i)+M.extents(input).height/2;assert.ok(Math.abs(uv.getY(i)-(1-y/M.extents(input).height))<.001);}layer.setHeatmap(null,input,false,.5);assert.equal(mesh.visible,false);layer.setHeatmap(null,input,true,1);assert.equal(mesh.visible,true);assert.equal(mesh.material.opacity,1);layer.setHeatmap({width:8,height:8},input,true,.8);assert.equal(layer.scene.children.length,1);
+});
+
+test('all town element effects reach the calculated heatmap and disabled elements contribute nothing',async()=>{
+ const input=M.defaultInput();input.conditions.windStrength=0;input.elements=[{...M.defaults('playground',400,475),id:'source',activity:80}];const p={x:600,y:475},baseResults=await M.calculateAsync(input),base={input,results:baseResults},baselineValue=G.fieldValue(G.noiseField(base),p.x,p.y);
+ for(const type of ['road','playground','barrier','tree','trees','bamboo']){const draft=structuredClone(input),e={...M.defaults(type,type==='road'||type==='playground'?600:500,475),id:'effect',rotation:90,length:130,width:type==='tree'?10:30};draft.elements.push(e);const results=await M.calculateAsync(draft),value=G.fieldValue(G.noiseField({input:draft,results}),p.x,p.y),direct=M.evaluate(draft,{...p,z:1.5}).dBA;assert.ok(Math.abs(value-direct)<.02,type+' surface must match model');if(type==='road'||type==='playground')assert.ok(value>baselineValue,type+' must add noise');else assert.ok(value<baselineValue,type+' must attenuate a crossing sound path');const image=G.heatmapImage({input:draft,results},base,'change','dBA',21);assert.ok(image.pixels.some((n,i)=>i%4===3&&n>0));e.enabled=false;assert.equal(M.evaluate(draft,{...p,z:1.5}).dBA,baselineValue,type+' disabled');}
+});
+test('heatmap sampling includes narrow mitigation geometry and responds to rotation',()=>{
+ const input=M.defaultInput();input.elements=[{...M.defaults('barrier',413.2,417.4),id:'wall',rotation:0,length:130}];const a=M.surfaceAxes(input);assert.ok(a.xs.includes(413.2));assert.ok(a.ys.includes(416.4));assert.ok(a.ys.includes(418.4));input.elements[0].rotation=90;const b=M.surfaceAxes(input);assert.ok(b.ys.includes(352.4));assert.ok(b.ys.includes(482.4));assert.ok(a.xs.length<=121&&a.ys.length<=121);
+});
+test('small modeled changes are preserved in heatmap colors instead of hidden inside five-decibel bands',()=>{assert.notDeepEqual(G.contourColor(60),G.contourColor(60.5));assert.notDeepEqual(G.contourColor(-.1,true),G.contourColor(0,true));});
+
+test('automatic heatmap preview runs before locking and stays in the background',async()=>{
+ const source=fs.readFileSync(require.resolve('../public/app.js'),'utf8'),start=source.indexOf('function scheduleLivePreview(){'),end=source.indexOf('function defaultReceiverBuilding()',start),nodes={livePreview:{checked:true},liveStatus:{}},calls=[];let scheduled;
+ const context={project:{baseline:null},connected:true,busy:false,liveRunning:false,liveGeneration:0,liveTimer:null,draft:M.defaultInput(),clone:structuredClone,preview:null,activeId:null,$:id=>nodes[id],clearTimeout(){},setTimeout(fn){scheduled=fn;return 1;},refresh(){},dirty:()=>true,async request(...args){calls.push(args);return{id:'preview',input:structuredClone(context.draft),baselineId:null,results:{grid:[]}};}};vm.createContext(context);vm.runInContext(source.slice(start,end),context);context.scheduleLivePreview();assert.equal(typeof scheduled,'function');await scheduled();assert.equal(calls.length,1);assert.equal(calls[0][0],'preview');assert.equal(calls[0][3],false);assert.equal(context.activeId,'preview');assert.equal(context.project.baseline,null);assert.match(nodes.liveStatus.textContent,/lock your baseline/);
+ context.preview=null;context.activeId=null;let release;context.request=()=>new Promise(resolve=>release=resolve);const pending=context.runLivePreview();context.liveGeneration++;release({id:'stale',baselineId:null});await pending;assert.equal(context.preview,null);assert.equal(typeof scheduled,'function');
+});

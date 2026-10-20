@@ -2,56 +2,28 @@
 
 Status: approved directory scaffold. React/TypeScript and FastAPI implementation is future work. The repository root is the `quietsense/` folder in the proposed tree; an extra nested `quietsense/` directory is unnecessary.
 
-The current application continues to use `server.cjs`, `lib/`, `dist/`, `datasets/`, the existing root package scripts and existing tests. Keep those files until replacement features have been verified. Reserved directories contain `.gitkeep`; named implementation files below are a plan, not empty modules pretending to work.
+The current application continues to use `backend/server.cjs`, `backend/lib/`, `frontend/public/`, `datasets/`, the existing root package scripts and existing tests. Browser assets live in `frontend/public/`, server code and tooling in `backend/`, and all Markdown documentation in `docs/`. Reserved directories contain `.gitkeep`; named implementation files below are a plan, not empty modules pretending to work.
 
 ```text
-repository root/
-├── README.md, .env.example, .gitignore
-├── frontend/
-│   ├── README.md
-│   └── src/
-│       ├── app/                     App.tsx, routes.tsx
-│       ├── components/
-│       │   ├── map/                 ElminaMap, NoiseLayer, ScenarioLayers
-│       │   ├── controls/            traffic, receiver, intervention controls
-│       │   ├── comparison/          comparison and result summary
-│       │   └── common/
-│       ├── scene/                   detailed 3D buildings, trees, materials, picking
-│       ├── services/                API client and scenario service
-│       ├── state/                   scenarioStore
-│       ├── types/                   site, scenario, simulation contracts
-│       └── styles/
-├── backend/
-│   ├── README.md
-│   └── app/
-│       ├── core/                    configuration and logging
-│       ├── api/endpoints/           sites, scenarios, simulations
-│       ├── schemas/                 site, scenario, baseline, simulation, result
-│       ├── services/                application workflows
-│       ├── repositories/            persistence boundary
-│       ├── acoustics/
-│       │   ├── models/tnm/          versioned emissions and parameters
-│       │   └── [planned modules]    engine, traffic, propagation, barriers,
-│       │                            buildings, uncertainty
-│       └── db/migrations/
-├── data/
-│   ├── README.md
-│   ├── raw/                        immutable source downloads; ignored by default
-│   ├── processed/elmina/           roads, buildings, greenery, receivers
-│   ├── samples/                    small redistributable demonstration data
-│   ├── reference/{tnm,doe}/        licensed reference metadata and parameters
-│   └── schemas/                    versioned dataset contracts
-├── docs/
-│   ├── architecture.md
-│   ├── backend-development.md
-│   ├── api.md
-│   ├── data-appendix.md
-│   ├── model-methodology.md
-│   ├── assumptions-limitations.md
-│   ├── validation-plan.md
-│   └── scaffold-manifest.json
-├── scripts/check-scaffold.cjs
-└── tests/{backend,frontend}/       reserved future tests
+.
+|-- package.json               Shared commands and runtime requirements
+|-- START-QUIETSENSE.cmd        Windows launcher
+|-- frontend/
+|   |-- public/                Working HTML, CSS, JS, model and map assets
+|   |-- tests/                 Model and map tests
+|   `-- src/                   Reserved React/TypeScript scaffold
+|-- backend/
+|   |-- server.cjs             HTTP server and local JSON storage
+|   |-- lib/service.mjs        Study lifecycle and API logic
+|   |-- scripts/               Worker build and geographic-data tools
+|   |-- drizzle/               Hosted D1 migrations
+|   |-- dist/                  Generated hosted Worker bundle
+|   |-- tests/                 API, launcher, dataset and Worker tests
+|   `-- app/                   Reserved FastAPI scaffold
+|-- docs/                      All Markdown documentation and study images
+|-- data/                      Local study storage and research data folders
+|-- datasets/                  Sanitized OSM extract
+`-- scripts/check-scaffold.cjs Scaffold verification
 ```
 
 `scaffold-manifest.json` lists every reserved directory and the proposed filenames. Add `frontend/package.json`, Vite configuration, `backend/pyproject.toml`, Dockerfile and root `docker-compose.yml` when their runnable implementations exist. The scaffold deliberately does not advertise startup commands for an unimplemented stack.

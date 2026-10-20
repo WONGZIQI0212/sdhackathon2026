@@ -2,7 +2,7 @@
 
 ## Scaffold check
 
-Run `node scripts/check-scaffold.cjs` from the repository root. It checks that every reserved directory in the manifest has a tracked placeholder. This is a structure check, not evidence that planned services run. Existing root tests continue to cover the current prototype.
+Run `node scripts/check-scaffold.cjs` from the repository root. It checks that every reserved directory in the manifest has a tracked placeholder. This is a structure check, not evidence that planned services run. Tests in `backend/tests/` and `frontend/tests/` continue to cover the current prototype.
 
 ## Migration checks
 

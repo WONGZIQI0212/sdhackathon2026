@@ -13,4 +13,4 @@ Calculate & lock baseline -> select Playground -> Add at coordinates
 (490, 510) -> Recalculate preview -> Calculate & save option.
 
 Use the building/floor/facade controls and frequency selector to inspect results.
-See README.md for the full workflow and limitations.
+See docs/README.md for the full workflow and limitations.

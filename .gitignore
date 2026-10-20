@@ -40,4 +40,4 @@ elmina-osm.xml
 elmina-study-osm.xml
 elmina-discovery.json
 
-# Keep the CURRENT served dist/ assets tracked; only frontend/dist/ is generated later.
+# Keep frontend/public/ browser assets and backend/dist/ Worker bundle tracked.

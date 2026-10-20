@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "status": "directory_scaffold_only",
-  "current_entrypoint": "server.cjs",
-  "current_frontend": "dist/",
+  "current_entrypoint": "backend/server.cjs",
+  "current_frontend": "frontend/public/",
   "reserved_directories": [
     "frontend/src/app",
     "frontend/src/components/map",
@@ -27,8 +27,8 @@
     "data/reference/tnm",
     "data/reference/doe",
     "data/schemas",
-    "tests/backend",
-    "tests/frontend"
+    "backend/tests",
+    "frontend/tests"
   ],
   "planned_files_not_implemented": [
     "docker-compose.yml",
@@ -93,10 +93,10 @@
     "data/processed/elmina/buildings.geojson",
     "data/processed/elmina/green_areas.geojson",
     "data/processed/elmina/receivers.geojson",
-    "tests/backend/test_traffic_source.py",
-    "tests/backend/test_propagation.py",
-    "tests/backend/test_simulation_api.py",
-    "tests/frontend/scenarioStore.test.ts"
+    "backend/tests/test_traffic_source.py",
+    "backend/tests/test_propagation.py",
+    "backend/tests/test_simulation_api.py",
+    "frontend/tests/scenarioStore.test.ts"
   ],
   "notes": [
     "No React/FastAPI migration performed.",
