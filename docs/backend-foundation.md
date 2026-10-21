@@ -1,5 +1,9 @@
 # Backend foundation
 
+Update, 21 October 2026: [Durable jobs and versioned workflows](backend-jobs.md) now add independent calculation processes, persistent leases/retries/cancellation, revision-protected baseline/options, selective receiver reads, comparisons and scoped reports. Start with `START-QUIETSENSE-BACKEND.cmd`. Authentication/login is excluded from this iteration at the user's request. PostgreSQL cutover remains unverified.
+
+Later update: [reviewed imports](backend-imports.md) now add transactional GeoJSON/CSV review and commit, versioned provenance and matched measurement comparisons. PostgreSQL integration tests and backup/restore verification have now passed on the local Docker database. `START-QUIETSENSE-POSTGRES.cmd` starts directly against PostgreSQL; frontend import UI and full pilot cutover remain pending.
+
 This is the first implementation slice of [the Node-first plan](backend-implementation-plan.md). It preserves the current JavaScript model and legacy frontend contracts. The original app still runs with `npm start` on port 8787.
 
 ## Run locally
@@ -85,4 +89,4 @@ npm test
 
 For real-database checks, create a disposable database and set `TEST_DATABASE_URL` before `backend:test`. That test applies migrations, exercises two-connection revision conflicts and immutable snapshots, checks persistence, and removes only its randomly identified project. It never uses `DATABASE_URL` implicitly.
 
-Still pending: multi-project creation and project membership, OIDC/session integration, dedicated durable workers and job leases/cancellation, import review APIs, per-receiver result routes, database backup/restore acceptance, load tests and deployment cutover. The foundation is local development software, not an authenticated shared service. No research-model or indoor/envelope upgrade is included.
+Still pending: multi-project creation; reviewed import APIs; normalized run/receiver tables; server-side preview coalescing/caching; database backup/restore acceptance, load tests and deployment cutover. Project membership and OIDC/session integration are outside the current requested scope. No research-model or indoor/envelope upgrade is included.

@@ -1,6 +1,6 @@
 # QuietSense backend implementation plan
 
-Prepared: 21 October 2026. Status: initial Node/TypeScript foundation implemented; PostgreSQL/PostGIS cutover and later phases remain pending.
+Prepared: 21 October 2026. Status: Node/TypeScript foundation, durable jobs, reviewed imports and frontend task/review workflows implemented; local PostgreSQL and backup/restore checks passed. Spatial activation, research validation and pilot deployment acceptance remain pending. Authentication/login is excluded from the current iteration at the user's request.
 
 ## 1. Objective and assumptions
 
@@ -206,13 +206,13 @@ Phases 0–5 total approximately **21–32 focused developer days**. Allow rough
 
 - [x] Use the Node-first path for this migration; reuse the existing acoustic engine unchanged.
 - [ ] Create `backend/` with API, database, jobs, imports, reports, and access modules; extract a versioned engine package from `dist/model.js` without changing outputs.
-- [ ] Add PostgreSQL/PostGIS development configuration and initial SQL migrations.
-- [ ] Define project/study identifiers, revision checks, snapshot schemas, and option-slot constraints.
-- [ ] Write the legacy JSON importer with dry-run, provenance, archived-study support, and a reconciliation report.
-- [ ] Implement database-backed project/draft/baseline/option operations with compatibility routes.
-- [ ] Add the durable job worker and revision-aware live-preview flow.
-- [ ] Add authentication/authorization and tests before any shared or public deployment.
-- [ ] Add reviewed real-data imports and scoped reporting.
+- [x] Add PostgreSQL/PostGIS development configuration and initial SQL migrations; execute integration tests on the local Docker database.
+- [x] Define project/study identifiers, revision checks, snapshot schemas, and option-slot constraints.
+- [x] Write the legacy JSON importer with dry-run, provenance, archived-study support, and a reconciliation report.
+- [x] Implement database-backed project/draft/baseline/option operations with compatibility routes.
+- [x] Add the durable job worker and revision-aware frontend live-preview flow, including cancellation and reload recovery.
+- [ ] Add authentication/authorization and tests before any shared or public deployment. Deferred from this iteration by user instruction.
+- [x] Add reviewed GeoJSON/traffic/weather/measurement imports and scoped reporting; spatial activation and frontend review UI remain separate follow-up work.
 - [ ] Complete backup restore, worker recovery, and pilot acceptance checks.
 
 The first implementation milestone should be **the existing Elmina workflow running against PostgreSQL/PostGIS with unchanged historical results**. Add the job worker next; building-envelope predictions follow after the core system and supporting acoustic data are ready.
@@ -221,4 +221,30 @@ The first implementation milestone should be **the existing Elmina workflow runn
 
 The first runnable foundation is documented in [backend-foundation.md](backend-foundation.md). `backend/src/` implements Fastify, versioned health/site/project/draft contracts, generated OpenAPI, structured errors, revision checks, JSON/PostgreSQL repository adapters, transactional SQL migrations, Elmina spatial seeding and a dry-run-first legacy importer. Original `/api/*` workflows are served through a compatibility adapter. The local development API uses port 8788 and isolated JSON storage unless `DATABASE_URL` is set.
 
-The original app and its historical results remain intact. PostgreSQL/PostGIS and Docker were unavailable on the development machine, so the real-database integration test is explicitly skipped unless `TEST_DATABASE_URL` is supplied. The database-backed Elmina completion gate has not yet been claimed. Worker jobs, authentication/project membership, reviewed import APIs, production operations and cutover remain subsequent work.
+The original app and its historical results remain intact. PostgreSQL/PostGIS and Docker were unavailable on the development machine, so real-database integration tests are explicitly skipped unless `TEST_DATABASE_URL` is supplied. The database-backed Elmina completion gate has not yet been claimed.
+
+### Second implementation slice: durable calculations and result workflows
+
+See [backend-jobs.md](backend-jobs.md) for runnable commands, API contracts and acceptance coverage. The new backend has persistent JSON/PostgreSQL jobs, dedicated calculation child processes, fenced leases/heartbeats, three-attempt recovery, real computation cancellation, request idempotency and an eight-job project queue limit. Versioned endpoints explicitly commit completed baseline/preview runs with revision checks, enforce the three-option limit through repository transactions, and provide single-receiver reads, overall/cost comparisons and active-study scoped JSON reports. Results are checked for completeness and finite values before success is atomically published.
+
+The existing frontend remains compatible, and its calculations run outside the Fastify HTTP process through the compatibility adapter. It has not yet adopted durable job IDs and polling. `START-QUIETSENSE-BACKEND.cmd` starts this backend on port 8788 with isolated storage; the original launcher and source data remain intact.
+
+Remaining work includes real PostgreSQL/PostGIS execution and migration reconciliation, normalized run/receiver tables, independently deployed worker orchestration, frontend job integration, preview coalescing/caching, reviewed real-data import APIs and field comparisons, backup restore, load/pilot checks and deployment cutover. Authentication/login is intentionally deferred under the current user instruction, rather than counted as implemented. The indoor/material research extension remains separate.
+
+### Third implementation slice: reviewed imports and PostgreSQL acceptance
+
+See [backend-imports.md](backend-imports.md). Reviewed GeoJSON and CSV traffic/weather/measurement uploads now retain original private source files, checksums, provenance, row/feature errors and proposed changes. Explicit commits lock the reviewed project revision and atomically write dataset/observation/spatial records plus compatible draft changes, preserving all saved snapshots. PostGIS validates topology before accepting geometry. GeoJSON remains catalog-only; arbitrary geometry is not silently activated in the fixed Elmina engine.
+
+Traffic/weather source versions and observation intervals follow draft inputs through versioned jobs and scoped exports. Measurement comparisons disclose unmatched sites, baselines, positions, heights, intervals and metrics, with coverage and error statistics only for matched overall_dBA records. LAeq is retained but excluded from comparison with the current engine metric.
+
+Docker/PostgreSQL are now installed. All 16 backend tests, including real PostgreSQL/PostGIS tests, passed without skips, as did 50 legacy/frontend tests. A live backup restored to a separate temporary database with matching project hashes and spatial/snapshot/job counts. The current project's full state matches its original JSON at revision 193; migration 003 added import tables without changing the 1,183 existing spatial features or project state. The engine's immutable-geometry check now tolerates JSONB object key reordering while still rejecting actual geometry edits.
+
+Still pending: frontend import/review and durable-job integration; activation of uploaded spatial contexts; normalized simulation runs/receivers; standalone worker deployment and preview coalescing/caching; shared private file/object storage and retention; measured/supplier datasets, acoustic validation and load/pilot cutover acceptance. Authentication/login remains excluded from the current scope.
+
+### Fourth implementation slice: frontend tasks and data review (weather excluded)
+
+See [frontend-data-workflows.md](frontend-data-workflows.md). The frontend now detects backend capabilities and uses revision-protected draft saves, durable task submission/polling, explicit snapshot commits, cancellation and reload recovery. Superseded previews are cancelled and cannot replace current results. Lost submission responses reuse their persisted idempotency key. Recovered results remain previews and are never silently saved as baselines/options. Legacy servers keep the existing compatibility path.
+
+The page now offers traffic CSV, field-reading CSV and GeoJSON upload/review/confirm, source metadata, templates, road IDs, import history, selected-run field comparisons and selected-receiver exports. Weather is intentionally omitted from this interface and iteration. Source/field errors and changed reviews block confirmation; the backend remains the transactional authority.
+
+Remaining work: activating uploaded spatial geometry in the acoustic engine; normalized run/receiver storage; standalone worker deployment and server-side cache/queue optimization; distributed private-file storage/retention; acquiring and validating real survey/supplier data; full manual WebGL/pilot/load/deployment acceptance. Application login/authentication remains outside scope.

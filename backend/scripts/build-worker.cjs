@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'../..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const model=read('frontend/public/elmina.js')+'\n'+read('frontend/public/model.js'),service=read('backend/lib/service.mjs').replace(/^import .*;\r?\n/gm,'').replaceAll('export const ','const ').replaceAll('export async function ','async function ');
-const assets={};for(const f of ['index.html','style.css','mvp.css','app.js','elmina.js','model.js','map-geometry.js','city.js','neighborhood-3d.js','vendor/three.min.js','vendor/THREE-LICENSE.txt','vendor/maplibre-gl.js','vendor/maplibre-gl.css','vendor/MAPLIBRE-LICENSE.txt'])assets['/'+f]=read('frontend/public/'+f);
+const assets={};for(const f of ['index.html','style.css','mvp.css','app.js','backend-client.js','elmina.js','model.js','map-geometry.js','city.js','neighborhood-3d.js','vendor/three.min.js','vendor/THREE-LICENSE.txt','vendor/maplibre-gl.js','vendor/maplibre-gl.css','vendor/MAPLIBRE-LICENSE.txt'])assets['/'+f]=read('frontend/public/'+f);
 const worker=`${model}\n${service}\nconst ASSETS=${JSON.stringify(assets)};
 export default {async fetch(request,env){
  const url=new URL(request.url),origin=request.headers.get('origin');

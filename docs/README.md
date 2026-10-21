@@ -1,5 +1,11 @@
 # QuietSense
 
+Backend development update: [durable calculations and versioned workflows](backend-jobs.md) run through `START-QUIETSENSE-BACKEND.cmd` on port 8788. The original launcher remains on port 8787. The new instance uses isolated development storage by default; authentication/login is excluded from the current iteration.
+
+[Reviewed imports and field comparisons](backend-imports.md) now support PostgreSQL-backed review/commit APIs, provenance and scoped results. Use `START-QUIETSENSE-POSTGRES.cmd` for the local database-backed API. PostgreSQL integration and backup/restore checks have passed; the frontend review interface is described below.
+
+The [frontend data interface](frontend-data-workflows.md) now includes durable calculation progress/cancellation/recovery and traffic, field-reading and GeoJSON review/commit. Weather is excluded from this iteration.
+
 QuietSense is an early-stage noise-planning prototype for Malaysian townships. It helps planners, developers, and residents explore estimated noise across neighborhoods, building floors, and façades, and compare mitigation options before design decisions are finalized.
 
 This README is based on [requirement.md](requirement.md). It distinguishes the intended solution from the current hackathon implementation.

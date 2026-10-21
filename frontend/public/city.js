@@ -91,9 +91,6 @@ class QuietCity{
   if(this.placing){if(inBounds)this.onPlace(p);else document.getElementById('mapConnection').textContent='Place interventions inside the imported study window.';return;}
   const intervention=this.map.queryRenderedFeatures(e.point,{layers:['interventions']})[0];if(intervention){this.onPick({type:'element',id:intervention.properties.elementId});return;}
 
-  const detailedHit=this.details?.pick(e.point);if(detailedHit){this.onPick({type:'building',id:detailedHit});document.getElementById('mapConnection').textContent='Building selected · change floor or façade to compare.';return;}
-  const hits=this.map.queryRenderedFeatures(e.point,{layers:['receiver-floor','buildings']}),near=hits;
-  if(near.length){const id=String(near[0].properties.id);this.onPick({type:'building',id});document.getElementById('mapConnection').textContent='Building selected · zoom or change its receiver floor.';return;}
   if(this.pickMode==='elements'){const f=this.map.queryRenderedFeatures([[e.point.x-5,e.point.y-5],[e.point.x+5,e.point.y+5]],{layers:['interventions','road-targets']})[0];if(f)this.onPick({type:'element',id:f.properties.elementId});return;}
   if(!inBounds){document.getElementById('mapConnection').textContent='Choose a receiver inside the imported study window.';return;}
   const nearest=QuietModel.gridPoints(input).reduce((best,g)=>!best||Math.hypot(g.x-p.x,g.y-p.y)<Math.hypot(best.x-p.x,best.y-p.y)?g:best,null);if(nearest)this.onPick({type:'grid',id:nearest.id});

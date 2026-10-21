@@ -47,10 +47,8 @@ export class PostgresRepository implements ProjectRepository {
       snapshot.results.modelVersion || 'legacy-unknown', checksum(snapshot.input), checksum(snapshot), snapshot,
       snapshot.createdAt || snapshot.results.calculatedAt || new Date(0).toISOString()]);
   }
-  private async commit(value: StudyState, expectedRevision: number | null) {
-    checkState(value); const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN'); await this.initialize(client);
+  async writeInTransaction(client: PoolClient, value: StudyState, expectedRevision: number | null) {
+      checkState(value); await this.initialize(client);
       const result = await client.query('SELECT revision,payload FROM project_states WHERE project_id=$1 FOR UPDATE', [this.projectId]);
       const previous = result.rows[0];
       if (expectedRevision === null ? previous.payload !== null : Number(previous.revision) !== expectedRevision || value.revision !== expectedRevision + 1)
@@ -58,6 +56,12 @@ export class PostgresRepository implements ProjectRepository {
       await this.projectStudies(client, value);
       await client.query('UPDATE project_states SET revision=$2,payload=$3 WHERE project_id=$1', [this.projectId, value.revision, value]);
       await client.query('UPDATE projects SET updated_at=now() WHERE id=$1', [this.projectId]);
+  }
+  private async commit(value: StudyState, expectedRevision: number | null) {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await this.writeInTransaction(client, value, expectedRevision);
       await client.query('COMMIT');
     } catch (error) { await client.query('ROLLBACK'); throw error; }
     finally { client.release(); }

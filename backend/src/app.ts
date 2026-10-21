@@ -9,6 +9,10 @@ import { engine, legacyApi, newProject } from './engine.js';
 import { JsonRepository } from './repositories/json.js';
 import { PostgresRepository } from './repositories/postgres.js';
 import type { ProjectRepository } from './repositories/repository.js';
+import { JsonJobStore, PostgresJobStore, type JobStore } from './jobs/store.js';
+import { registerWorkflows } from './workflows.js';
+import { calculateInProcess, validateResult } from './jobs/runner.js';
+import { registerImportRoutes } from './imports/routes.js';
 
 type Config = ReturnType<typeof configuration>;
 const projectParams = { type: 'object', required: ['projectId'], properties: { projectId: { type: 'string', format: 'uuid' } } };
@@ -20,9 +24,10 @@ const draftSchema = {
       properties: { conditions: { type: 'object' }, elements: { type: 'array', maxItems: 600 }, town: { type: 'object' } } },
   },
 };
-export async function buildApp(options: { config?: Config; repository?: ProjectRepository; logger?: boolean } = {}) {
+export async function buildApp(options: { config?: Config; repository?: ProjectRepository; logger?: boolean; jobStore?: JobStore; enableRunner?: boolean } = {}) {
   const config = options.config || configuration();
   const repository = options.repository || (config.databaseUrl ? new PostgresRepository(config.databaseUrl, config.projectId) : new JsonRepository(config.dataDirectory));
+  const jobs = options.jobStore || (repository instanceof PostgresRepository ? new PostgresJobStore(repository.pool, config.projectId) : new JsonJobStore(config.dataDirectory, config.projectId));
   const app = Fastify({ logger: options.logger === false ? false : { redact: ['req.headers.authorization', 'req.headers.cookie'] }, bodyLimit: 5_000_000, genReqId: () => randomUUID(), ajv: { customOptions: { coerceTypes: false } } });
   const operations = new Gate();
   await app.register(swagger, { openapi: { info: { title: 'QuietSense backend foundation', version: '0.1.0' } } });
@@ -43,12 +48,13 @@ export async function buildApp(options: { config?: Config; repository?: ProjectR
     } });
   });
   app.setNotFoundHandler((request, reply) => reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Resource not found.', details: [], requestId: request.id } }));
-  app.addHook('onClose', async () => { await repository.close(); });
+  let stopWorkflows = async () => {};
+  app.addHook('onClose', async () => { await stopWorkflows(); await repository.close(); });
   const assertProject = (id: string) => { if (id !== config.projectId) throw new ApiError('PROJECT_NOT_FOUND', 'Project not found.', 404); };
 
-  app.get('/api/v1/health', { schema: { summary: 'Readiness of the local API and configured storage', response: { 200: { type: 'object', required: ['ok', 'model', 'storage'], properties: { ok: { type: 'boolean' }, model: { type: 'string' }, storage: { type: 'string' } } } } } }, async () => {
-    try { await repository.health(); } catch { throw new ApiError('STORAGE_UNAVAILABLE', 'Storage is unavailable. Check connection and migrations.', 503); }
-    return { ok: true, model: engine.VERSION, storage: repository.kind };
+  app.get('/api/v1/health', { schema: { summary: 'Readiness of the local API and configured storage', response: { 200: { type: 'object', required: ['ok', 'model', 'storage'], properties: { ok: { type: 'boolean' }, model: { type: 'string' }, storage: { type: 'string' }, projectId: { type: 'string' }, capabilities: { type: 'object', properties: { durableJobs: { type: 'boolean' }, reviewedImports: { type: 'boolean' } } } } } } } }, async () => {
+    try { await repository.health(); await jobs.health(); if (repository instanceof PostgresRepository) await repository.pool.query('SELECT id FROM imports LIMIT 0'); } catch { throw new ApiError('STORAGE_UNAVAILABLE', 'Storage is unavailable. Check connection and migrations.', 503); }
+    return { ok: true, model: engine.VERSION, storage: repository.kind, projectId: config.projectId, capabilities: { durableJobs: true, reviewedImports: repository instanceof PostgresRepository } };
   });
   app.get('/api/v1/sites', { schema: { summary: 'Available geographic and synthetic sites' } }, async () => engine.studyCatalog());
   app.get<{ Params: { siteId: string } }>('/api/v1/sites/:siteId', { schema: { summary: 'Site metadata and model assumptions', params: { type: 'object', required: ['siteId'], properties: { siteId: { type: 'string' } } } } }, async request => {
@@ -74,6 +80,9 @@ export async function buildApp(options: { config?: Config; repository?: ProjectR
     } finally { release(); }
   });
   app.get('/api/v1/openapi.json', { schema: { hide: true } }, async () => app.swagger());
+  const reviewedImports = await registerImportRoutes(app, repository, jobs, config.projectId, config.dataDirectory);
+  const workflows = await registerWorkflows(app, repository, jobs, config.projectId, options.enableRunner !== false, reviewedImports);
+  stopWorkflows = workflows.close;
 
   // Compatibility adapter: the same service/engine and response bodies used by the current frontend.
   app.route({ method: ['GET', 'POST', 'DELETE'], url: '/api/*', schema: { hide: true }, handler: async (request, reply) => {
@@ -83,11 +92,20 @@ export async function buildApp(options: { config?: Config; repository?: ProjectR
     let released = false;
     const done = () => { if (!released) { released = true; release(); } };
     reply.raw.once('close', done);
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    reply.raw.once('close', abort);
     try {
       const response = await legacyApi(new Request('http://localhost' + path, {
         method: request.method, headers: { 'content-type': 'application/json', ...(request.headers.accept ? { accept: request.headers.accept } : {}) },
         ...(['GET', 'DELETE'].includes(request.method) ? {} : { body: JSON.stringify(request.body || {}) }),
-      }), repository);
+      }), repository, async (input, onProgress) => {
+        const timeout = setTimeout(abort, 120_000);
+        try {
+          const result = await calculateInProcess(input, controller.signal, percent => onProgress?.({ percent }));
+          validateResult(input, result); return result;
+        } finally { clearTimeout(timeout); }
+      });
       reply.code(response.status); for (const [key, value] of response.headers) reply.header(key, value);
       if (response.body) {
         const reader = response.body.getReader();
