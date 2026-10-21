@@ -19,3 +19,16 @@
 
 
 @media(min-width:1101px){.conditions-fields{grid-template-columns:1fr 1.2fr .85fr 1fr 1fr 1.3fr}}.conditions-fields input[type=number]{width:100%;padding:8px;border:1px solid #dce3cf;border-radius:6px;background:white;color:#40512c;font:inherit;margin-top:6px}
+
+/* Phase 1: source and mitigation workspaces share the persistent geometry editor. */
+.element-group-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#eef1e7;border:1px solid #e1e6d8;border-radius:11px;margin:16px 0 10px}
+.element-group-switch button{display:flex;justify-content:center;align-items:center;gap:7px;padding:11px 5px;border:1px solid transparent;border-radius:8px;background:transparent;color:#657253;font-size:11px;cursor:pointer}
+.element-group-switch button[aria-selected=true]{background:#fff;border-color:#d4dfc1;color:#344b26;box-shadow:0 2px 6px #243a1610;font-weight:600}
+.element-group-switch span{min-width:20px;padding:2px 5px;border-radius:6px;background:#e5edda;font-size:9px;font-variant-numeric:tabular-nums}
+.element-group-switch button:focus-visible,.interventions button:focus-visible{outline:2px solid #74943e;outline-offset:2px}
+.element-group-help{min-height:30px;margin:0 0 12px;font-size:10px;line-height:1.5;color:#7a856e}
+#tools{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#tools button[hidden]{display:none!important}
+#tools button[data-tool=custom]{border-style:dashed}#tools button{min-height:62px}
+.element-empty{padding:16px 8px;margin:0;text-align:center;font-size:11px;line-height:1.7;color:#7a866c;border:1px dashed #d8e0cd;border-radius:8px}
+.geometry-note{margin:0;font-size:10px;line-height:1.6;color:#647354;background:#eef3e6;border-radius:6px;padding:8px}
+.element-editor{margin-top:14px}.element-list{min-height:45px}#elementListTitle{font-size:12px}

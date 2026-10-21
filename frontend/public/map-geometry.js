@@ -41,11 +41,12 @@ function scene({draft,base,active,receiver,selectedElement,mode='scenario',metri
  }
  for(const e of input.elements){if(e.enabled===false)continue;const props={elementId:e.id,name:e.name,kind:e.type,selected:e.id===selectedElement};
   if(e.type==='road'){roads.push(feature(input,e.id,e.path||M.endpoints(e),{...props,width:e.width},true));continue;}
-  if(e.type==='barrier')interventions.push(feature(input,e.id,rectangle(e,Math.max(.8,Math.min(e.width,2))),{...props,height:e.height,base:0,color:'#788b9b'}));
-  else if(e.type==='playground'){interventions.push(feature(input,e.id,rectangle({...e,length:40},34),{...props,height:.35,base:0,color:'#e5b371'}));interventions.push(feature(input,e.id+'-play',rectangle({...e,length:8},6),{...props,height:4,base:.35,color:'#c97e55'}));}
+  if(e.type==='custom')interventions.push(feature(input,e.id,e.shape==='cylinder'?circle(e,e.width/2,32):rectangle(e),{...props,height:e.height,base:0,color:'#708aa4'}));
+  else if(e.type==='barrier')interventions.push(feature(input,e.id,rectangle(e,Math.max(.8,Math.min(e.width,2))),{...props,height:e.height,base:0,color:'#788b9b'}));
+  else if(e.type==='playground'){interventions.push(feature(input,e.id,rectangle({...e,length:e.footprintLength??40},e.footprintWidth??34),{...props,height:.35,base:0,color:'#e5b371'}));interventions.push(feature(input,e.id+'-play',rectangle({...e,length:8},6),{...props,height:4,base:.35,color:'#c97e55'}));}
   else{const tree=e.type==='tree',count=tree?1:Math.min(45,Math.max(7,Math.round(e.length/7))),a=e.rotation*Math.PI/180;
    if(!tree)interventions.push(feature(input,e.id+'-belt',rectangle(e),{...props,height:.2,base:0,color:'#a1bc83'}));
-   for(let i=0;i<count;i++){const t=tree?0:(i/(count-1)-.5)*e.length,p={x:e.x+Math.cos(a)*t,y:e.y+Math.sin(a)*t},r=tree?3:Math.min(e.width/2,3.5);interventions.push(feature(input,e.id+'-tree'+i,circle(p,r),{...props,height:e.height,base:e.height*.45,color:e.type==='bamboo'?'#62996d':'#81a877'}));interventions.push(feature(input,e.id+'-trunk'+i,circle(p,.3,6),{...props,height:e.height*.5,base:0,color:'#8e775d'}));}
+   for(let i=0;i<count;i++){const t=tree?0:(i/(count-1)-.5)*e.length,p={x:e.x+Math.cos(a)*t,y:e.y+Math.sin(a)*t},r=tree?(e.canopyDiameter??6)/2:Math.min(e.width/2,3.5);interventions.push(feature(input,e.id+'-tree'+i,circle(p,r),{...props,height:e.height,base:e.height*.45,color:e.type==='bamboo'?'#62996d':'#81a877'}));interventions.push(feature(input,e.id+'-trunk'+i,circle(p,.3,6),{...props,height:e.height*.5,base:0,color:'#8e775d'}));}
   }
  }
  for(const p of record?.results.grid||[]){const v=value(p,metric),bv=value(base?.results.grid.find(b=>b.id===p.id),metric),delta=v-bv,h=bounds.spacing/2,x1=Math.max(0,p.x-h),y1=Math.max(0,p.y-h),x2=Math.min(bounds.width,p.x+h),y2=Math.min(bounds.height,p.y+h);cells.push(feature(input,p.id,[{x:x1,y:y1},{x:x2,y:y1},{x:x2,y:y2},{x:x1,y:y2}],{color:color(mode==='change'?delta:v,mode==='change'),opacity:mode==='change'?Math.min(.95,.15+Math.abs(delta)/6):.95}));}
