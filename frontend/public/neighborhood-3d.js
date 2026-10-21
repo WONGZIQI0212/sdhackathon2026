@@ -70,7 +70,7 @@ class QuietNeighborhood3D{
  update(input){
   if(!this.renderer){this.pending=input;return;}
   // Acoustic preview/results changes do not rebuild the visual meshes.
-  const key=JSON.stringify([input.town.study?.id||'demo',input.town.buildings.map(b=>[b.id,b.floors]),input.elements.filter(e=>['road','tree','trees','bamboo'].includes(e.type)).map(e=>[e.id,e.type,e.enabled,e.x,e.y,e.length,e.width,e.height,e.rotation,e.path?.length])]);
+  const key=JSON.stringify([input.town.study?.id||'demo',input.town.buildings.map(b=>[b.id,b.floors]),input.elements.filter(e=>['road','tree','trees','bamboo'].includes(e.type)).map(e=>[e.id,e.type,e.enabled,e.x,e.y,e.length,e.width,e.height,e.rotation,e.canopyDiameter,e.path?.length])]);
   if(key===this.key)return;this.key=key;this.pending=null;this.clear();this.group=new T.Group();this.scene.add(this.group);this.boxBatches=new Map();this.meshBatches=new Map();
   const origin=QuietMapGeometry.lngLat(input,{x:0,y:0}),mc=maplibregl.MercatorCoordinate.fromLngLat(origin,0),s=mc.meterInMercatorCoordinateUnits();this.transform=new T.Matrix4().makeTranslation(mc.x,mc.y,mc.z).scale(new T.Vector3(s,s,s));
   this.buildingPlan=QuietMapGeometry.buildingRenderPlan(input.town.buildings);this.buildingPickData=this.buildingPlan.buildings;
@@ -92,7 +92,7 @@ class QuietNeighborhood3D{
   }
   for(const area of input.town.areas||[]){if(area.kind!=='green')continue;const xs=area.points.map(p=>p.x),ys=area.points.map(p=>p.y);let added=0;for(let i=0;i<700&&added<90;i++){const p={x:Math.min(...xs)+rng()*(Math.max(...xs)-Math.min(...xs)),y:Math.min(...ys)+rng()*(Math.max(...ys)-Math.min(...ys))};if(inside(p,area.points)&&clear(p)){trees.push({...p,size:3+rng()*2.2,height:6+rng()*5});added++;}}}
   // New planting uses the actual editor element position and visual height.
-  for(const e of input.elements.filter(e=>e.enabled!==false&&['tree','trees','bamboo'].includes(e.type))){const n=e.type==='tree'?1:Math.min(50,Math.ceil(e.length/5)),a=e.rotation*Math.PI/180;for(let i=0;i<n;i++){const t=n===1?0:(i/(n-1)-.5)*e.length;trees.push({x:e.x+Math.cos(a)*t,y:e.y+Math.sin(a)*t,size:e.type==='bamboo'?1.1:Math.min(3.8,e.width/2),height:e.height});}}
+  for(const e of input.elements.filter(e=>e.enabled!==false&&['tree','trees','bamboo'].includes(e.type))){const n=e.type==='tree'?1:Math.min(50,Math.ceil(e.length/5)),a=e.rotation*Math.PI/180;for(let i=0;i<n;i++){const t=n===1?0:(i/(n-1)-.5)*e.length;trees.push({x:e.x+Math.cos(a)*t,y:e.y+Math.sin(a)*t,size:e.type==='bamboo'?1.1:e.type==='tree'?(e.canopyDiameter??7.6)/2:Math.min(3.8,e.width/2),height:e.height});}}
   this.addTrees(trees.slice(0,2200));this.addCars(cars.slice(0,700));this.flush();this.stats={buildings,trees:Math.min(trees.length,2200),cars:Math.min(cars.length,700)};
   this.map.triggerRepaint();
  }
