@@ -6,7 +6,7 @@
  Urban planners and local authorities  Identify areas and building façades that may experience higher noise exposure; compare planning scenarios. 
  Residents and homebuyers  Understand estimated noise conditions by building, floor, façade, and stated lifestyle preferences. 
  Acoustic and environmental consultants  Review assumptions, use results as an early screening tool, and identify where detailed assessment is needed. 
- Project team  system administrator  Manage project data, model settings, reference sources, and user access. 
+ Project team  system administrator  Manage project data, model settings, and reference sources. 
 
 The system supports decisions; it does not replace certified acoustic assessments or professional advice.
 
