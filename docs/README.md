@@ -1,8 +1,6 @@
 # QuietSense
 
-Backend development update: [durable calculations and versioned workflows](backend-jobs.md) run through `START-QUIETSENSE-BACKEND.cmd` on port 8788. The original launcher remains on port 8787. The new instance uses isolated development storage by default; authentication/login is excluded from the current iteration.
-
-[Reviewed imports and field comparisons](backend-imports.md) now support PostgreSQL-backed review/commit APIs, provenance and scoped results. Use `START-QUIETSENSE-POSTGRES.cmd` for the local database-backed API. PostgreSQL integration and backup/restore checks have passed; the frontend review interface is described below.
+The [backend guide](backend.md) is the single setup and operations reference for the native Fastify API, PostgreSQL/PostGIS, durable calculations and reviewed imports. Use [API reference](api.md) for request contracts and [architecture](architecture.md) for the current source layout. The legacy Node launcher remains supported.
 
 The [frontend data interface](frontend-data-workflows.md) now includes durable calculation progress/cancellation/recovery and traffic, field-reading and GeoJSON review/commit. Weather is excluded from this iteration.
 
@@ -67,8 +65,8 @@ The hackathon minimum is one neighborhood, road-based noise sources, a baseline 
 | Scenario comparison | Baseline and up to three saved options, receiver-level changes, and indicative costs. | Affected-home summaries and broader planning metrics. |
 | Sensory preference profile | Outside the current MVP scope. | Explainable comfort rankings based on stated preferences. |
 | Uncertainty and assumptions | Model notes, limitations, and an illustrative sensitivity range. | Supported best, central, and worst estimates. |
-| Validation view | Automated tests; no field-reading validation workflow. | Comparison with readings, including device and measurement limitations. |
-| Report export | JSON export of study inputs, scenarios, receiver results, costs, and limitations. | Concise formatted reports. |
+| Validation view | Reviewed field-reading imports and compatible-metric comparisons, with explicit exclusions. | Independent local model calibration and field validation. |
+| Report export | Readable HTML reports, print-to-PDF, and a separate full JSON backup. | Further report customization. |
 
 Future preference scores must explain their factors and must not be presented as diagnoses or health assessments.
 
@@ -150,88 +148,27 @@ These materials use illustrative attenuation factors, not tested product ratings
 5. **Add interventions.** Place barriers or planting belts, or adjust road inputs. Apply element changes.
 6. **Recalculate a preview.** Inspect estimated changes at the selected receiver and frequency band.
 7. **Save and compare options.** Save up to three scenarios against the same baseline and review noise and cost differences.
-8. **Export the study.** Download the JSON report with inputs, results, assumptions, and limitations.
+8. **Export the study.** Download a readable HTML report, or use Export data (JSON) for a complete backup.
 
-A preview is separate from a saved option. Automatic previews are enabled by default after a baseline is locked; turn them off to use Recalculate preview manually. While a calculation is pending, the displayed results remain tied to the last snapshot. Export results before starting a new study, which clears the current study.
+A preview is separate from a saved option. Heatmap previews update automatically during editing; locking a baseline and saving options remain explicit actions. While a calculation is pending, displayed results stay tied to the last calculated snapshot. Export a backup before resetting a study.
 
 The broader requirements also include indoor/window assumptions, comfort preference rankings, and comparison with field readings. These remain planned extensions.
 
 ## Architecture and technology
 
-### Current implementation
+The implemented application uses static HTML/CSS/JavaScript with MapLibre/Three.js and a shared JavaScript calculation model. The native API uses TypeScript/Fastify, PostgreSQL/PostGIS or isolated development JSON, and separate calculation child processes. The legacy local server and hosted D1 Worker remain supported alternatives.
 
-```text
-Browser frontend (HTML, CSS, JavaScript)
-                 |
-            HTTP / JSON
-                 |
-          Node.js local server
-                 |
-      Shared study service and model
-                 |
-       Local JSON study persistence
-```
-
-The server serves the frontend and API from the same origin. It saves the baseline, draft, and scenarios to `data/project.json`, preserving the study across restarts. A hosted Worker build and D1 schema are also included; generating the bundle does not publish the application.
-
-### Architecture proposed in the requirements
-
-```text
-Web frontend: map, building/floor view, scenarios
-                         |
-                    HTTPS / JSON
-                         |
-                  FastAPI application
-                   /             \
-          Simulation worker    PostgreSQL / PostGIS
-                   |
-          GeoJSON, raster results, reports
-```
-
-| Layer | Suggested technology | Role |
-| --- | --- | --- |
-| Frontend | React + TypeScript | Project, receiver, and scenario controls. |
-| 2D map | MapLibre GL JS or Leaflet | Roads, buildings, heatmaps, and intervention placement. |
-| Optional 3D view | Three.js | Floor and façade visualization. |
-| API | Python + FastAPI | Projects, inputs, simulations, comparisons, and reports. |
-| Prototype calculation | Python + NumPy/SciPy | Simplified band-based estimates. |
-| Spatial database | PostgreSQL + PostGIS | Geometry, project inputs, and scenario results. |
-| Map data | OpenStreetMap / GeoJSON | Neighborhood context with required attribution. |
-| Optional modeling engine | NoiseModelling | More detailed modeling through a separate Java worker. |
-| Visualization | Deck.gl, MapLibre layers, or Plotly | Noise surfaces and comparison charts. |
-| Deployment | Docker Compose | Consistent frontend, API, database, and worker environment. |
-
-These are proposed technologies, not installation requirements for the current Node.js prototype. The requirements allow a smaller initial implementation with prepared data and local GeoJSON, adding PostGIS and a separate worker as needed.
+Use [architecture](architecture.md) for module boundaries and [backend runtime choices](backend.md#runtime-choices) for startup and storage. The earlier FastAPI/React proposal is historical planning, not the current implementation.
 
 ## Project structure
 
-```text
-.
-|-- package.json               Shared commands and runtime requirements
-|-- START-QUIETSENSE.cmd        Windows launcher
-|-- frontend/
-|   |-- public/                Working HTML, CSS, JS, model and map assets
-|   |-- tests/                 Model and map tests
-|   `-- src/                   Reserved React/TypeScript scaffold
-|-- backend/
-|   |-- server.cjs             HTTP server and local JSON storage
-|   |-- lib/service.mjs        Study lifecycle and API logic
-|   |-- scripts/               Worker build and geographic-data tools
-|   |-- drizzle/               Hosted D1 migrations
-|   |-- dist/                  Generated hosted Worker bundle
-|   |-- tests/                 API, launcher, dataset and Worker tests
-|   `-- app/                   Reserved FastAPI scaffold
-|-- docs/                      All Markdown documentation and study images
-|-- data/                      Local study storage and research data folders
-|-- datasets/                  Sanitized OSM extract
-`-- scripts/check-scaffold.cjs Scaffold verification
-```
+The current source layout and module boundaries are maintained in [architecture](architecture.md), with implemented paths recorded in [project-structure.json](project-structure.json). Browser assets live in `frontend/public/`, native API code in `backend/src/`, and shared legacy lifecycle code in `backend/lib/`. Generated deployment output lives in `backend/dist/`; local data, logs and backups are separate from source.
 
 ## Development commands
 
 | Command | Purpose |
 | --- | --- |
-| `npm start` | Start the local application. |
+| `npm start` | Start the legacy local application on port 8787. |
 | `npm test` | Run the automated test suite. |
 | `npm run build` | Generate the hosted Worker bundle. |
 | `npm run import:elmina` | Recreate the bundled Elmina dataset from the checked-in extract. |
@@ -260,16 +197,12 @@ As defined in the requirements, prototype success means a user can select a buil
 Future work includes measured-data validation, explainable comfort profiles, additional neighborhoods, indoor estimates, budget optimization, building information models, and more detailed acoustic engines.
 
 
-## Reviewed development structure
+## Development structure
 
-A directory scaffold for the proposed React/TypeScript + FastAPI architecture is
-now reserved under `frontend/`, `backend/`, `data/` and the future test folders.
-See [architecture](architecture.md), [backend development guide](backend-development.md)
-and [proposed API](api.md). These folders are a development plan, not a completed
-migration. The working app still starts with `npm start` using `backend/server.cjs` and `frontend/public/`.
+Use [architecture](architecture.md), the [backend guide](backend.md) and [implemented API reference](api.md). Native TypeScript modules run from `backend/src/`; historical empty React/Python reservations are not active services. The older migration plan is retained under `docs/plans/`.
 
-Run `node scripts/check-scaffold.cjs` to check the tracked directory scaffold.
-The existing `npm test` command continues to run the current prototype tests.
+Run `npm run check:structure` to verify implemented paths, `npm test` for shared frontend/legacy behavior, and `npm run backend:test` for native backend behavior. Database tests require a disposable `TEST_DATABASE_URL`.
+
 
 Detailed buildings use footprint-contained flat roofs. Duplicate footprints and equal-height shared internal walls are omitted from the detailed rendering, and the standard building extrusion layer is hidden while detailed 3D is enabled. Unverified porch canopies, roof overhangs and rooftop equipment are omitted to reduce clipping. These display adjustments do not edit source study geometry.
 

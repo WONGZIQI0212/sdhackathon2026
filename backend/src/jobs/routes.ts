@@ -1,11 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
-import { ApiError, checksum, type Input, type Snapshot, type StudyState } from './domain.js';
-import { engine, newProject } from './engine.js';
-import type { ProjectRepository } from './repositories/repository.js';
-import { JobRunner } from './jobs/runner.js';
-import type { Job, JobStore } from './jobs/store.js';
-import type { ReviewedImports } from './imports/reviewed.js';
+import { ApiError, checksum, type Input, type Snapshot, type StudyState } from '../domain.js';
+import { engine, newProject } from '../engine.js';
+import type { ProjectRepository } from '../repositories/repository.js';
+import { JobRunner } from './runner.js';
+import type { Job, JobStore } from './store.js';
+import type { ReviewedImports } from '../imports/reviewed.js';
 
 const revision = { type: 'integer', minimum: 0 };
 const uuid = { type: 'string', format: 'uuid' };
@@ -20,7 +20,11 @@ function validated(input: Input): Input {
 function receiversMatch(a: Input, b: Input) {
   return checksum({ grid: engine.gridPoints(a), buildings: a.town.buildings }) === checksum({ grid: engine.gridPoints(b), buildings: b.town.buildings });
 }
-const readReceiver = (results: Record<string, any>, id: string) => results.grid.find((r: any) => r.id === id) || results.receivers[id];
+const readReceiver = (results: Record<string, any>, id: string, input: Input) => {
+ if(id.startsWith('p_') && results.modelVersion !== engine.VERSION)
+  throw new ApiError('MODEL_MISMATCH', 'Custom receivers require a snapshot calculated with the current model. Recalculate before comparing.', 409);
+ return engine.snapshotReceiver({ input, results }, id);
+};
 
 export async function registerWorkflows(app: FastifyInstance, repository: ProjectRepository, jobs: JobStore, projectId: string, enableRunner = true, imports?: ReviewedImports | null) {
   const runner = new JobRunner(jobs);
@@ -63,7 +67,7 @@ export async function registerWorkflows(app: FastifyInstance, repository: Projec
     return { id: job.id, name: job.input.name, input: job.input, results: job.result!, baselineId: job.baselineId, expectedRevision: job.expectedRevision, createdAt: job.updatedAt };
   });
   app.get<{ Params: { runId: string; receiverId: string } }>('/api/v1/runs/:runId/receivers/:receiverId', { schema: { summary: 'Read only one receiver from a completed run', params: params(['runId', 'receiverId']) } }, async request => {
-    const job = await completed(request.params.runId), result = readReceiver(job.result!, request.params.receiverId);
+    const job = await completed(request.params.runId), result = readReceiver(job.result!, request.params.receiverId, job.input);
     if (!result) throw new ApiError('RECEIVER_NOT_FOUND', 'Receiver not found.', 404);
     return { runId: job.id, receiverId: request.params.receiverId, modelVersion: job.modelVersion, inputHash: job.inputHash, units: { overall: 'dB(A)', bands: 'dB', position: 'm' }, result };
   });
@@ -106,11 +110,11 @@ export async function registerWorkflows(app: FastifyInstance, repository: Projec
   }, async request => {
     assertProject(request.params.projectId); const current = await state(), baseline = current.baseline;
     if (!baseline) throw new ApiError('BASELINE_REQUIRED', 'Lock the baseline before comparing options.', 409);
-    const base = readReceiver(baseline.results, request.query.receiverId); if (!base) throw new ApiError('RECEIVER_NOT_FOUND', 'Receiver not found.', 404);
+    const base = readReceiver(baseline.results, request.query.receiverId, baseline.input); if (!base) throw new ApiError('RECEIVER_NOT_FOUND', 'Receiver not found.', 404);
     return { projectId, baselineId: baseline.id, receiverId: request.query.receiverId, units: { overall: 'dB(A)', change: 'dB', cost: 'MYR' }, snapshots: [baseline, ...current.scenarios].map(snapshot => {
       if (snapshot !== baseline && (snapshot.baselineId !== baseline.id || !receiversMatch(snapshot.input, baseline.input) || snapshot.results.modelVersion !== baseline.results.modelVersion))
         throw new ApiError('INCOMPATIBLE_RUN', 'Saved runs have incompatible baseline, model or receivers.', 409);
-      const result = readReceiver(snapshot.results, request.query.receiverId); if (!result) throw new ApiError('INCOMPATIBLE_RUN', 'A saved run is missing the selected receiver.', 409);
+      const result = readReceiver(snapshot.results, request.query.receiverId, snapshot.input); if (!result) throw new ApiError('INCOMPATIBLE_RUN', 'A saved run is missing the selected receiver.', 409);
       return { id: snapshot.id, name: snapshot.name, overall: result.dBA, change: result.dBA - base.dBA, cost: snapshot.results.cost, costChange: snapshot.results.cost - baseline.results.cost };
     }) };
   });
@@ -120,7 +124,7 @@ export async function registerWorkflows(app: FastifyInstance, repository: Projec
     assertProject(request.params.projectId); const current = await state();
     if (!current.baseline) throw new ApiError('BASELINE_REQUIRED', 'Lock the baseline before exporting results.', 409);
     const snapshots = await Promise.all([current.baseline, ...current.scenarios].map(async snapshot => {
-      const result = readReceiver(snapshot.results, request.query.receiverId); if (!result) throw new ApiError('RECEIVER_NOT_FOUND', 'Receiver not found in every snapshot.', 404);
+      const result = readReceiver(snapshot.results, request.query.receiverId, snapshot.input); if (!result) throw new ApiError('RECEIVER_NOT_FOUND', 'Receiver not found in every snapshot.', 404);
       if (snapshot !== current.baseline && (snapshot.baselineId !== current.baseline!.id || !receiversMatch(snapshot.input, current.baseline!.input) || snapshot.results.modelVersion !== current.baseline!.results.modelVersion))
         throw new ApiError('INCOMPATIBLE_RUN', 'Saved snapshots cannot be compared.', 409);
       return { id: snapshot.id, name: snapshot.name, baselineId: snapshot.baselineId || null, modelVersion: snapshot.results.modelVersion, inputHash: checksum(snapshot.input),

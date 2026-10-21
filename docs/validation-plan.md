@@ -1,8 +1,8 @@
 # Validation plan
 
-## Scaffold check
+## Source structure check
 
-Run `node scripts/check-scaffold.cjs` from the repository root. It checks that every reserved directory in the manifest has a tracked placeholder. This is a structure check, not evidence that planned services run. Tests in `backend/tests/` and `frontend/tests/` continue to cover the current prototype.
+Run `node scripts/check-structure.cjs` from the repository root. It checks that required implemented directories and source/configuration files exist. This is a layout check, not a service-health or model-accuracy test. Run the project and native backend test commands described in [the backend guide](backend.md#verification).
 
 ## Migration checks
 

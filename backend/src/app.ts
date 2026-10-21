@@ -10,7 +10,7 @@ import { JsonRepository } from './repositories/json.js';
 import { PostgresRepository } from './repositories/postgres.js';
 import type { ProjectRepository } from './repositories/repository.js';
 import { JsonJobStore, PostgresJobStore, type JobStore } from './jobs/store.js';
-import { registerWorkflows } from './workflows.js';
+import { registerWorkflows } from './jobs/routes.js';
 import { calculateInProcess, validateResult } from './jobs/runner.js';
 import { registerImportRoutes } from './imports/routes.js';
 

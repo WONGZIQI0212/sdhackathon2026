@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { ApiError } from '../domain.js';
+import { engine } from '../engine.js';
 import { PostgresRepository } from '../repositories/postgres.js';
 import type { ProjectRepository } from '../repositories/repository.js';
 import type { JobStore } from '../jobs/store.js';
@@ -56,7 +57,7 @@ export async function registerImportRoutes(app: FastifyInstance, repository: Pro
     const readings = await source.measurements(), current = await repository.read();
     const sameStudy = (job.input.studyId || 'demo') === (current?.draft.studyId || 'demo') && (job.kind === 'baseline' ? job.id === current?.baseline?.id : job.baselineId === (current?.baseline?.id || null));
     const rows = readings.map(row => {
-      const data = row.data, receiver = job.result!.grid.find((r: any) => r.id === data.receiverId) || (Object.hasOwn(job.result!.receivers, data.receiverId) ? job.result!.receivers[data.receiverId] : null);
+      const data = row.data, receiver = engine.snapshotReceiver({input:job.input,results:job.result!},data.receiverId);
       const reason = !sameStudy ? 'STUDY_OR_BASELINE_MISMATCH' : !receiver ? 'RECEIVER_NOT_FOUND' : data.metric !== 'overall_dBA' ? 'METRIC_MISMATCH' :
         !job.input.dataWindow ? 'MODEL_INTERVAL_UNSPECIFIED' : data.start !== job.input.dataWindow.start || data.end !== job.input.dataWindow.end ? 'INTERVAL_MISMATCH' :
           Math.hypot(data.x - receiver.x, data.y - receiver.y) > .01 || Math.abs(data.z - (receiver.z || 1.5)) > .01 ? 'POSITION_OR_HEIGHT_MISMATCH' : null;

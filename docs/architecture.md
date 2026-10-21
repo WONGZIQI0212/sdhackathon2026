@@ -1,52 +1,78 @@
-# Reviewed project structure
+# Project architecture
 
-Status: approved directory scaffold. React/TypeScript and FastAPI implementation is future work. The repository root is the `quietsense/` folder in the proposed tree; an extra nested `quietsense/` directory is unnecessary.
+QuietSense has a static browser application and a native Node.js/TypeScript backend. A legacy Node entrypoint and a generated hosted Worker share compatibility logic. Setup and operation are consolidated in [backend.md](backend.md); request contracts live in [api.md](api.md).
 
-The current application continues to use `backend/server.cjs`, `backend/lib/`, `frontend/public/`, `datasets/`, the existing root package scripts and existing tests. Browser assets live in `frontend/public/`, server code and tooling in `backend/`, and all Markdown documentation in `docs/`. Reserved directories contain `.gitkeep`; named implementation files below are a plan, not empty modules pretending to work.
+## Source layout
 
 ```text
-.
-|-- package.json               Shared commands and runtime requirements
-|-- START-QUIETSENSE.cmd        Windows launcher
-|-- frontend/
-|   |-- public/                Working HTML, CSS, JS, model and map assets
-|   |-- tests/                 Model and map tests
-|   `-- src/                   Reserved React/TypeScript scaffold
-|-- backend/
-|   |-- server.cjs             HTTP server and local JSON storage
-|   |-- lib/service.mjs        Study lifecycle and API logic
-|   |-- scripts/               Worker build and geographic-data tools
-|   |-- drizzle/               Hosted D1 migrations
-|   |-- dist/                  Generated hosted Worker bundle
-|   |-- tests/                 API, launcher, dataset and Worker tests
-|   `-- app/                   Reserved FastAPI scaffold
-|-- docs/                      All Markdown documentation and study images
-|-- data/                      Local study storage and research data folders
-|-- datasets/                  Sanitized OSM extract
-`-- scripts/check-scaffold.cjs Scaffold verification
+backend/
+  src/
+    server.ts                Native process entrypoint
+    app.ts                   Fastify assembly, base routes and compatibility adapter
+    config.ts                Environment and repository paths
+    domain.ts                Shared types, errors, checksums and lifecycle checks
+    engine.ts                Bridge to the shared calculation/lifecycle modules
+    jobs/
+      routes.ts              Jobs, runs, baseline/options, comparisons and reports
+      runner.ts              Scheduling, child processes, cancellation and leases
+      calculator.cjs         Calculation child entrypoint
+      store.ts               JSON/PostgreSQL job persistence
+    imports/
+      routes.ts              Reviewed-import and field-comparison endpoints
+      reviewed.ts            Import storage, review, commit and provenance
+      validate.ts            CSV/GeoJSON validation
+      legacy.ts, cli.ts      Existing-study import and command-line entrypoint
+    repositories/            JSON/PostgreSQL project-state adapters
+    db/                      PostgreSQL/PostGIS SQL migrations, migrate and seed commands
+  lib/service.mjs            Shared legacy study lifecycle
+  server.cjs                 Legacy local HTTP entrypoint
+  scripts/                   Worker bundle and geographic-data tools
+  examples/imports/          Blank CSV headers
+  drizzle/                   Hosted D1 migrations, separate from PostgreSQL
+  pgadmin/                   Local database-browser server definition
+  dist/                      Generated Worker and hosting metadata
+  tests/                     Legacy/Worker tests and native integration tests
+frontend/
+  public/
+    index.html, app.js       Page and interaction/state orchestration
+    backend-client.js        Capability discovery, revisions and durable-job client
+    model.js                 Shared deterministic screening calculation engine
+    city.js                  Map interactions and rendering coordination
+    map-geometry.js          Coordinate and editable-geometry operations
+    neighborhood-3d.js       Detailed scene geometry
+    report.js                Readable report formatting
+    elmina.js                Bundled geographic dataset
+    vendor/                  Third-party browser dependencies and licences
+  tests/                     Calculation, rendering, receiver and report checks
+docs/
+  backend.md                 Main backend setup/development/operations guide
+  api.md                     Implemented API inventory
+  architecture.md            Current source boundaries
+  project-structure.json     Active source/configuration paths
+  plans/                     Historical design plans
+scripts/check-structure.cjs   Verify implemented paths exist
 ```
 
-`scaffold-manifest.json` lists every reserved directory and the proposed filenames. Add `frontend/package.json`, Vite configuration, `backend/pyproject.toml`, Dockerfile and root `docker-compose.yml` when their runnable implementations exist. The scaffold deliberately does not advertise startup commands for an unimplemented stack.
+Historical empty React/Python scaffold directories may remain in older checkouts. They are not current runtime modules and are not required by the structure check. Do not add placeholder services to make the working architecture appear more complete.
 
-## Review decisions
+## Request and calculation flow
 
-The supplied tree provides a sound starting separation between presentation, workflow, calculation and data. Four additions make future implementation clearer:
+The browser discovers native capabilities, saves a validated draft revision, submits a calculation job and polls progress. Successful calculations become saved baselines/options only through explicit commits. The native scheduler launches the shared JavaScript engine in a separate child process so calculations do not block ordinary API reads. Cancellation and lease fencing prevent stopped or obsolete work publishing results.
 
-1. `frontend/src/scene/` owns the detailed 3D renderer separately from map and panel components. Decorative geometry must not silently become measured acoustic geometry.
-2. `backend/app/repositories/` separates storage operations from scenario rules. API endpoints validate requests; services orchestrate; repositories persist.
-3. Explicit baseline and result schemas preserve immutable comparison inputs and model metadata. Results must identify the input revision, model version and parameter/data versions.
-4. `data/reference/`, `data/schemas/` and receiver datasets record coefficient provenance, units and coordinate conventions.
+Route modules validate requests and enforce lifecycle rules. Repositories enforce revision checks and persistence transactions. Saved baseline/options retain complete input/result snapshots and model versions. Reviewed imports retain original private files, checksums and explicit commit records. Imported map context does not automatically replace the bundled study geometry.
 
-The acoustic engine receives a complete immutable input snapshot and returns a deterministic result. It must not fetch HTTP resources, read application database state or mutate scenarios during calculation. Keep different acoustic methods in separate versioned implementations; do not mix their coefficients silently.
+The shared model has no database or network access. Browser decoration and detailed rendering remain separate from calculation inputs. A calculated preview does not imply a committed option; the frontend and backend both preserve that distinction.
 
-## Migration sequence
+## Runtime and data separation
 
-First implement a runnable FastAPI health/site slice and typed schemas. Next implement scenario persistence, baseline locking and revision conflicts. Port the existing prototype calculation with compatibility fixtures before replacing it. Then migrate the frontend while preserving the detailed view and scenario interactions. Add Docker Compose only when both services run. Introduce background jobs only when measured runtime requires them.
+Native PostgreSQL/PostGIS is the database-backed runtime; native JSON is a single-process development alternative. Legacy JSON uses a different file. The hosted Worker is generated from shared browser assets and legacy service logic and uses a D1 binding; it does not provide the entire native versioned API. See [runtime choices](backend.md#runtime-choices).
 
-Implementing a reference-based TNM model is a separate model upgrade with independent numerical checks and local validation. A framework migration alone does not improve acoustic accuracy.
+Local state, imported originals, logs, backups and temporary checks stay under ignored runtime/data paths. Generated deployment assets are rebuilt with `npm run build`. Existing source snapshots are not silently recalculated during migration or source reorganization.
 
-Coordinates exchanged as GeoJSON use WGS84 longitude/latitude. Calculations require a documented metric projection and vertical convention. Distinguish ground elevation, receiver height above ground and building height; do not treat a surface model as bare-earth elevation.
+## Check the layout
 
-## Current migration foundation
+```powershell
+npm run check:structure
+```
 
-The newer [backend implementation plan](backend-implementation-plan.md) selects Node.js/TypeScript/Fastify with PostgreSQL/PostGIS for the first migration. Its initial runnable implementation is in `backend/src/`; see [backend-foundation.md](backend-foundation.md). The existing FastAPI directory reservations describe the earlier proposal and are not an active Python service. The original Node launcher remains available while the isolated development API runs on port 8788.
+This checks implemented paths in [project-structure.json](project-structure.json). Runtime tests, database integration and model validity are separate concerns.

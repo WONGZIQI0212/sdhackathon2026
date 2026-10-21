@@ -38,3 +38,15 @@
 .element-empty{padding:16px 8px;margin:0;text-align:center;font-size:11px;line-height:1.7;color:#7a866c;border:1px dashed #d8e0cd;border-radius:8px}
 .geometry-note{margin:0;font-size:10px;line-height:1.6;color:#647354;background:#eef3e6;border-radius:6px;padding:8px}
 .element-editor{margin-top:14px}.element-list{min-height:45px}#elementListTitle{font-size:12px}
+.material-table small{display:block;margin-top:5px;line-height:1.5;font-size:10px;font-weight:400;white-space:normal}.material-table td{vertical-align:top}.material-table a{display:inline-block;margin-top:6px;font-size:10px}.material-table td:nth-child(2){white-space:nowrap}
+.receiver-map-label{font-size:11px;font-weight:700;background:#075985;border:2px solid #fff;border-radius:10px;padding:9px 12px;max-width:290px;text-align:center;box-shadow:0 4px 18px #082f4966;white-space:normal;z-index:5}
+.receiver-map-label::before{content:"";position:absolute;width:34px;height:45px;top:calc(100% + 5px);left:calc(50% - 17px);background:url("receiver-pin.svg") center/contain no-repeat;filter:drop-shadow(0 1px 2px #07598533);pointer-events:none}
+.receiver-map-label::after{content:none}
+.receiver-map-label:focus-visible{outline:3px solid #bef264;outline-offset:4px}
+.receiver-coordinate-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.receiver-coordinate-controls label{display:grid;gap:6px;font-size:11px;color:#657253}.receiver-coordinate-controls input{min-width:0;width:100%;box-sizing:border-box;border:1px solid #dce4d5;border-radius:7px;padding:9px}.receiver-coordinate-controls button{grid-column:1/-1;border:1px solid #c3d7aa;border-radius:7px;padding:10px;background:#eff6df;cursor:pointer}
+
+/* Prominent study action. */
+#newStudy{min-height:54px;padding:16px 28px;border:1px solid #15803d;border-radius:12px;background:#15803d;color:#fff;font-size:16px;font-weight:700;box-shadow:0 4px 12px #15803d26;flex-shrink:0}
+#newStudy:hover:not(:disabled){background:#166534;border-color:#166534;filter:none}
+#newStudy:focus-visible{outline:3px solid #86efac;outline-offset:3px}
+@media(max-width:480px){#newStudy{padding:14px 18px;font-size:14px}}

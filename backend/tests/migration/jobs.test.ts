@@ -65,6 +65,12 @@ test('versioned job workflow commits immutable baseline, rejects stale runs and 
     const original = (await f.app.inject('/api/project')).json().baseline;
     assert.equal((await f.app.inject(`/api/v1/runs/${baselineId}/receivers/g0`)).statusCode, 200);
     assert.equal((await f.app.inject(`/api/v1/runs/${baselineId}/receivers/missing`)).statusCode, 404);
+    const point=engine.pointReceiver(f.input,512.34,481.98);
+    const atPoint=await f.app.inject(`/api/v1/runs/${baselineId}/receivers/${point.id}`);
+    assert.equal(atPoint.statusCode,200,atPoint.body);
+    assert.equal(atPoint.json().result.x,point.x);
+    assert.equal(atPoint.json().result.dBA,engine.evaluate(original.input,point).dBA);
+    assert.equal((await f.app.inject(`/api/v1/runs/${baselineId}/receivers/p_99999_0`)).statusCode,404);
     const stale = await queue('preview', 2); await finish(stale);
     await f.app.inject({ method: 'PATCH', url: f.path + '/draft', payload: { expectedRevision: 2, input: f.input } });
     const rejected = await f.app.inject({ method: 'POST', url: f.path + '/options', payload: { expectedRevision: 3, jobId: stale } }); assert.equal(rejected.statusCode, 409);
@@ -78,6 +84,14 @@ test('versioned job workflow commits immutable baseline, rejects stale runs and 
     const report = await f.app.inject(f.path + '/report?receiverId=g0'); assert.equal(report.json().scope, 'active-study-single-receiver'); assert.equal(report.json().snapshots.length, 4);
     assert.equal(report.json().archivedStudies, undefined); assert.ok(report.headers['content-disposition']); assert.equal(report.json().snapshots[0].receiver.id, 'g0'); assert.equal(report.json().snapshots[0].results, undefined);
     assert.deepEqual((await f.app.inject('/api/project')).json().baseline, original);
+    const pointReport=await f.app.inject(f.path+'/report?receiverId='+point.id);
+    assert.equal(pointReport.statusCode,200,pointReport.body);
+    assert.equal(pointReport.json().snapshots.length,4);
+    for(const snapshot of pointReport.json().snapshots){assert.equal(snapshot.receiver.x,point.x);assert.equal(snapshot.receiver.y,point.y);assert.equal(snapshot.receiver.z,1.5);assert.equal(snapshot.receiver.derived,true);}
+    const pointComparison=await f.app.inject(f.path+'/comparisons?receiverId='+point.id);
+    assert.equal(pointComparison.statusCode,200,pointComparison.body);
+    assert.equal(pointComparison.json().snapshots.length,4);
+    assert.deepEqual((await f.app.inject('/api/project')).json().baseline,original);
     assert.equal((await f.app.inject('/api/v1/openapi.json')).json().paths['/api/v1/jobs/{jobId}'].get.summary.includes('progress'), true);
   } finally { await f.close(); }
 });

@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'../..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const model=read('frontend/public/elmina.js')+'\n'+read('frontend/public/model.js'),service=read('backend/lib/service.mjs').replace(/^import .*;\r?\n/gm,'').replaceAll('export const ','const ').replaceAll('export async function ','async function ');
-const assets={};for(const f of ['index.html','style.css','mvp.css','app.js','backend-client.js','elmina.js','model.js','map-geometry.js','city.js','neighborhood-3d.js','vendor/three.min.js','vendor/THREE-LICENSE.txt','vendor/maplibre-gl.js','vendor/maplibre-gl.css','vendor/MAPLIBRE-LICENSE.txt'])assets['/'+f]=read('frontend/public/'+f);
+const assets={};for(const f of ['index.html','style.css','mvp.css','receiver-pin.svg','app.js','report.js','backend-client.js','elmina.js','model.js','map-geometry.js','city.js','neighborhood-3d.js','vendor/three.min.js','vendor/THREE-LICENSE.txt','vendor/maplibre-gl.js','vendor/maplibre-gl.css','vendor/MAPLIBRE-LICENSE.txt'])assets['/'+f]=read('frontend/public/'+f);
 const worker=`${model}\n${service}\nconst ASSETS=${JSON.stringify(assets)};
 export default {async fetch(request,env){
  const url=new URL(request.url),origin=request.headers.get('origin');
@@ -15,6 +15,6 @@ export default {async fetch(request,env){
  }
  const file=url.pathname==='/'?'/index.html':url.pathname,content=ASSETS[file];if(content===undefined)return new Response('Not found',{status:404});
  if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405});
- return new Response(request.method==='HEAD'?null:content,{headers:{'content-type':file.endsWith('.html')?'text/html;charset=utf-8':file.endsWith('.css')?'text/css':'application/javascript','x-content-type-options':'nosniff','cache-control':'no-cache'}});
+ return new Response(request.method==='HEAD'?null:content,{headers:{'content-type':file.endsWith('.html')?'text/html;charset=utf-8':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'application/javascript','x-content-type-options':'nosniff','cache-control':'no-cache'}});
 }};`;
 fs.mkdirSync(path.join(root,'backend/dist/server'),{recursive:true});fs.mkdirSync(path.join(root,'backend/dist/.openai'),{recursive:true});fs.writeFileSync(path.join(root,'backend/dist/server/index.js'),worker);fs.copyFileSync(path.join(root,'.openai/hosting.json'),path.join(root,'backend/dist/.openai/hosting.json'));console.log('Worker bundle built: '+Buffer.byteLength(worker)+' bytes; all UI assets embedded; D1 persistence declared.');

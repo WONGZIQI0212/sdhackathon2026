@@ -13,7 +13,8 @@
     "backend:typecheck": "npm --prefix backend run typecheck",
     "backend:migrate": "npm --prefix backend run db:migrate",
     "backend:seed": "npm --prefix backend run db:seed",
-    "backend:import": "npm --prefix backend run import:legacy --"
+    "backend:import": "npm --prefix backend run import:legacy --",
+    "check:structure": "node scripts/check-structure.cjs"
   },
   "engines": {
     "node": ">=20"

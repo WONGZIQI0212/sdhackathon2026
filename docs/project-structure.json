@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "status": "implemented-node-typescript-backend-and-static-frontend",
+  "entrypoints": {
+    "native_api": "backend/src/server.ts",
+    "legacy_api": "backend/server.cjs",
+    "frontend": "frontend/public/index.html",
+    "worker_build": "backend/scripts/build-worker.cjs"
+  },
+  "required_directories": [
+    "backend/src/db",
+    "backend/src/imports",
+    "backend/src/jobs",
+    "backend/src/repositories",
+    "backend/examples/imports",
+    "backend/tests/migration",
+    "backend/drizzle",
+    "backend/scripts",
+    "frontend/public",
+    "frontend/tests",
+    "docs/plans"
+  ],
+  "required_files": [
+    "package.json",
+    "compose.yaml",
+    "backend/package.json",
+    "backend/Dockerfile",
+    "backend/src/server.ts",
+    "backend/src/app.ts",
+    "backend/src/config.ts",
+    "backend/src/domain.ts",
+    "backend/src/engine.ts",
+    "backend/src/jobs/routes.ts",
+    "backend/src/jobs/runner.ts",
+    "backend/src/jobs/store.ts",
+    "backend/src/imports/routes.ts",
+    "backend/src/repositories/repository.ts",
+    "backend/lib/service.mjs",
+    "backend/server.cjs",
+    "backend/scripts/build-worker.cjs",
+    "frontend/public/index.html",
+    "frontend/public/app.js",
+    "frontend/public/model.js",
+    "frontend/public/backend-client.js",
+    "frontend/public/report.js",
+    "docs/backend.md",
+    "docs/api.md",
+    "docs/architecture.md"
+  ],
+  "generated_outputs": ["backend/dist/"],
+  "local_runtime": ["runtime/", "data/project.json"],
+  "notes": [
+    "Native Fastify, legacy Node and hosted Worker have distinct entrypoints and storage paths.",
+    "Only implemented paths are required; empty historical React/Python placeholders are not runtime modules.",
+    "The structure check does not verify service health, acoustic accuracy or production readiness."
+  ]
+}
