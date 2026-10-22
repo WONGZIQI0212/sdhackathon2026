@@ -18,3 +18,19 @@ test('new studies start with a calculated 40-50 dB(A) heatmap and added sources 
 test('background noise is editable while legacy inputs retain their previous ambient spectrum',()=>{
  const input=M.defaultInput();input.elements=[];assert.equal(M.evaluate(input,{x:500,y:475,z:1.5}).dBA,40);input.conditions.ambient=45;assert.equal(M.evaluate(M.validate(input),{x:500,y:475,z:1.5}).dBA,45);delete input.conditions.ambient;const legacy=M.validate(input);assert.equal(legacy.conditions.ambient,undefined);assert.equal(M.evaluate(legacy,{x:500,y:475,z:1.5}).dBA,Math.round(M.BACKGROUND_DBA*100)/100);input.conditions.ambient=81;assert.throws(()=>M.validate(input),/Background noise/);
 });
+
+test('traffic scales only road sound while ambient and playground energy stay fixed',()=>{
+ const input=sourceInput(),p={x:500,y:400,z:1.5};input.conditions.ambient=0;
+ const original=M.evaluate(input,p).dBA;
+ for(const traffic of [125,150,200,250]){input.conditions.traffic=traffic;const result=M.evaluate(M.validate(input),p);assert.ok(Math.abs(result.dBA-original*traffic/100)<.03);assert.ok(Math.abs(result.dBA-M.sum(result.bands.map((v,k)=>v+M.A[k])))<.03);}
+ input.conditions.traffic=255;assert.throws(()=>M.validate(input),/Traffic multiplier/);
+ input.conditions.traffic=0;input.conditions.ambient=40;assert.equal(M.evaluate(input,p).dBA,40);
+ input.elements.push({...M.defaults('playground',500,410),id:'play',activity:80});
+ for(const traffic of [0,50,100,250]){
+  input.conditions.traffic=traffic;
+  const mixed=M.evaluate(input,p),roads=M.evaluate({...input,conditions:{...input.conditions,ambient:0},elements:input.elements.filter(e=>e.type==='road')},p),other=M.evaluate({...input,elements:input.elements.filter(e=>e.type!=='road')},p);
+  if(traffic>0)assert.ok(Math.abs(mixed.dBA-M.sum([roads.dBA,other.dBA]))<.03);
+  else assert.deepEqual(mixed,other);
+ }
+ input.elements=input.elements.filter(e=>e.type!=='road');input.conditions.traffic=0;const unchanged=M.evaluate(input,p);input.conditions.traffic=250;assert.deepEqual(M.evaluate(input,p),unchanged);
+});

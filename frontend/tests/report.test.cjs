@@ -11,7 +11,7 @@ function fixture(){
 }
 test('readable report uses selected immutable snapshot, exact reduction, bands and quote status',()=>{
  const data=fixture(),before=structuredClone(data),html=R.render(data,M);
- assert.match(html,/7\.00 dB less noise/);assert.match(html,/125 Hz/);assert.match(html,/Supplier quote required/);
+ assert.match(html,/7\.00 dB less noise/);assert.match(html,/<td>-7\.00<\/td>/);assert.match(html,/<td>0\.00<\/td>/);assert.doesNotMatch(html,/<td>\+0\.00<\/td>/);assert.match(html,/Change vs baseline/);assert.match(html,/125 Hz/);assert.match(html,/Supplier quote required/);
  assert.match(html,/uncalculated changes/);assert.match(html,/window.print\(\)/);assert.match(html,/@media print/);
  assert.ok(!html.includes('<script>alert'));assert.match(html,/&lt;script&gt;/);assert.ok(!html.includes('"footprint"'));
  assert.deepEqual(data,before);
