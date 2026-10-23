@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id),M=QuietModel,clone=v=>structuredClone(v),esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),rm=v=>'RM '+Math.round(v).toLocaleString('en-MY'),fmt=v=>Number.isFinite(v)?v.toFixed(1):'-';
-let liveTimer,liveGeneration=0,liveRunning=false,elementUndo=null;
+let liveTimer,liveGeneration=0,liveRunning=false,elementUndo=null,pendingDraftSaves=0;
 let backendClient=null,backgroundController=null,manualController=null,backgroundWork=null,currentJob=null,dataReview=null;
 let project={baseline:null,scenarios:[],draft:M.defaultInput()},draft=clone(project.draft),preview=null,activeId=null,selectedElement=null,tool=null,placing=false,busy=false,connected=false,draftTimer,saveQueue=Promise.resolve(),toastTimer;
 const receiver={type:'grid',building:'b0',floor:4,facade:'east',grid:'g0'};
@@ -25,8 +25,13 @@ async function request(path,method='GET',body,showProgress=true){
  if(backendClient&&['open-study','reset'].includes(path)&&data.draft){backendClient.state=data;backendClient.remember(null);dataReview=null;}
  return data;
 }
+function hasUnsavedDraft(){return pendingDraftSaves>0||QuietBackendClient.signature(draft)!==QuietBackendClient.signature(project.draft);}
+function hasUnappliedElementChanges(){const form=$('elementForm'),element=draft.elements.find(e=>e.id===selectedElement);if(!form||!element)return false;return [...new FormData(form)].some(([key,value])=>String(element[key]??'')!==String(value));}
+function flushDraft(){if(connected&&hasUnsavedDraft())persistDraft().catch(()=>{});}
+globalThis.addEventListener?.('beforeunload',event=>{if(!hasUnsavedDraft()&&!hasUnappliedElementChanges())return;flushDraft();event.preventDefault();event.returnValue='';});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushDraft();});
 function queueDraft(){if(!connected)return;clearTimeout(draftTimer);draftTimer=setTimeout(()=>persistDraft().catch(()=>{}),600);}
-function persistDraft(){clearTimeout(draftTimer);const input=clone(draft);saveQueue=saveQueue.catch(()=>{}).then(()=>request('draft','POST',{input})).then(p=>{project.revision=p.revision;project.draft=p.draft||input;renderImportState();}).catch(error=>{showError('Draft could not be saved: '+error.message);throw error;});return saveQueue;}
+function persistDraft(){clearTimeout(draftTimer);const input=clone(draft);pendingDraftSaves++;saveQueue=saveQueue.catch(()=>{}).then(()=>request('draft','POST',{input})).then(p=>{project.revision=p.revision;project.draft=p.draft||input;renderImportState();}).catch(error=>{showError('Draft could not be saved: '+error.message);throw error;}).finally(()=>{pendingDraftSaves--;});return saveQueue;}
 function change(){comparisonView=false;queueDraft();refresh();scheduleLivePreview();}
 const city=new QuietCity($('city'),pick=>{if(pick.type==='element'){if(!applyEditor())return;selectedElement=pick.id;renderElements();refresh();}else if(pick.type==='grid'){selectedElement=null;receiver.type='grid';receiver.grid=pick.id;syncReceivers();renderElements();refresh();}},point=>addElement(point.x,point.y),(id,point)=>moveTownElement(id,point));
 function setPlacing(value){if(value)city.cancelMove();placing=value;city.placing=value;$('placeHint').hidden=!value;$('placeHint').querySelector('span').textContent=`Click to place ${(names[tool]||'element').toLowerCase()}.`;$('city').style.cursor=value?'crosshair':'grab';}
