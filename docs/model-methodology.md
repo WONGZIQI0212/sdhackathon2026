@@ -2,6 +2,22 @@
 
 The scaffold changes no numerical calculations. The existing prototype model remains authoritative for current displayed results. Framework migration and acoustic model replacement must be tracked independently.
 
+## Noise reduction comparisons
+
+For the current prototype, reduction at a receiver is:
+
+```text
+Reduction = L_reference - L_scenario
+```
+
+Both levels must use the same receiver and noise metric. Overall levels are in dB(A); their difference is in dB. A positive reduction indicates a quieter scenario, zero indicates no change, and a negative reduction indicates an increase. For example, a reference of 60 dB(A) and a scenario of 55 dB(A) give a 5 dB reduction.
+
+The barrier material table holds the draft geometry, traffic, receiver and other elements fixed. Its reference removes only the selected barrier; each scenario restores that barrier with one of the three materials. Saved-option comparisons instead use the locked baseline as their reference. These comparisons can differ when the draft contains other changes from the baseline.
+
+The levels are calculated with the prototype's frequency-dependent screening model. Independent sound contributions are summed in linear energy before conversion to decibels; the reduction above subtracts the resulting levels. Barrier geometry and synthetic material profiles determine the modeled attenuation. Published product ratings are reference metadata, not simulation coefficients or independently verified reductions. A disabled barrier or one that does not block the modeled path adds no attenuation.
+
+## Research-model development
+
 Use the [FHWA Traffic Noise Model 3.0 technical manual](https://rosap.ntl.bts.gov/view/dot/48763) as the proposed research reference. Reserve `acoustics/models/tnm/` for a versioned implementation and `data/reference/tnm/` for redistributable parameters and source metadata. Reserving these directories does not implement or validate TNM.
 
 Before coding a research model, extract each equation with its page/equation reference, vehicle class, speed domain, reference distance, frequency bands, coefficient units and weighting convention. Check apparent transcription or table inconsistencies against authoritative material. Record every adaptation for Malaysian traffic separately. Do not combine CNOSSOS coefficients with TNM equations without an explicit justified method.

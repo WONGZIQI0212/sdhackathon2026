@@ -3,14 +3,20 @@ QUIETSENSE MVP — HOW TO OPEN
 1. Extract the ZIP completely.
 2. Install Node.js 20+ from https://nodejs.org if it is not already installed.
 3. Double-click START-QUIETSENSE.cmd.
-4. Keep its terminal window open. Your browser opens http://localhost:8787.
+4. Keep its terminal window open while using QuietSense.
+5. Use the EXACT address printed after "QuietSense ready" in the terminal.
+   It is normally http://127.0.0.1:8787. If that port is occupied, another
+   port is selected. If the browser does not open, paste the printed address.
 
-No npm installation or API key is required.
+No npm package installation, API key, Docker or build step is required.
 Do not open index.html alone: the MVP needs its backend.
+Press Ctrl+C in the terminal to stop the server.
 
 FIRST DEMO:
-Calculate & lock baseline -> select Playground -> Add at coordinates
-(490, 510) -> Recalculate preview -> Calculate & save option.
+Calculate & lock baseline -> drag a Barrier or Tree belt onto the map ->
+edit and apply its properties -> wait for the automatic preview ->
+Calculate & save option -> Compare all.
 
 Use the building/floor/facade controls and frequency selector to inspect results.
-See docs/README.md for the full workflow and limitations.
+Start with README.md for quick help, or docs/README.md for the user guide.
+Advanced PostgreSQL setup and field-reading imports: docs/backend.md.

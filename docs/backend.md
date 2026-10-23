@@ -11,9 +11,11 @@ Use [API reference](api.md) for routes and payloads, [architecture](architecture
 | Native API with PostgreSQL | `START-QUIETSENSE-POSTGRES.cmd` | http://127.0.0.1:8788 | PostgreSQL/PostGIS plus private import files |
 | Native development API | `npm run backend:start` | http://127.0.0.1:8788 | `DATABASE_URL` when set; otherwise `runtime/backend/` JSON |
 | Legacy local app | `npm start` or `START-QUIETSENSE.cmd` | http://127.0.0.1:8787 | `data/project.json` |
-| Hosted Worker | `npm run build` generates the deployment bundle | Hosting configuration | D1 binding |
+| Optional Worker bundle | `npm run build` generates Worker code only | Deployment setup required separately | Requires a D1 `DB` binding |
 
 These storage paths are independent. Starting another runtime does not automatically copy, seed or reset a study. The PostgreSQL launcher starts/waits for the database, applies migrations and starts the API without importing or seeding existing project data. A local backup/restore exercise has been completed; this does not establish public production readiness.
+
+For local use, double-click `START-QUIETSENSE.cmd` or run `npm start` from the repository root. No hosting configuration or build step is required. Hosting configuration has been removed from the project. The optional Worker build produces code only; future hosted deployment requires platform-specific configuration and a D1 database bound as `DB`.
 
 ## Run locally
 

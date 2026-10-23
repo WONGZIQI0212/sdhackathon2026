@@ -30,7 +30,7 @@ backend/
   examples/imports/          Blank CSV headers
   drizzle/                   Hosted D1 migrations, separate from PostgreSQL
   pgadmin/                   Local database-browser server definition
-  dist/                      Generated Worker and hosting metadata
+  dist/                      Generated optional Worker code
   tests/                     Legacy/Worker tests and native integration tests
 frontend/
   public/
