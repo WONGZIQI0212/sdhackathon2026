@@ -54,3 +54,21 @@
 .traffic-control{min-width:0}.traffic-control>label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;font-weight:600}.traffic-control output{font-size:19px;color:#40512c;white-space:nowrap}.traffic-control>input{width:100%;margin:18px 0 5px;accent-color:#6a8f27;cursor:pointer}.traffic-scale{display:flex;justify-content:space-between;font-size:10px;color:#778467}.traffic-presets{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.traffic-presets button{padding:7px 12px;border:1px solid #dce3cf;border-radius:7px;background:#fff;font-size:11px;color:#52603f}.traffic-presets button[aria-pressed=true]{background:#d7f36e;border-color:#9cba43;font-weight:700}.traffic-impact{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;margin-top:14px;padding:13px 15px;background:#f0f5e6;border-radius:9px}.traffic-impact strong{grid-row:span 2;font-size:27px;white-space:nowrap}.traffic-impact span{font-size:11px;line-height:1.5;color:#52603f}.traffic-impact #trafficEstimate{font-size:10px;color:#778467}@media(max-width:440px){.traffic-control>label{font-size:11px}.traffic-control output{font-size:16px}.traffic-impact{grid-template-columns:1fr}.traffic-impact strong{grid-row:auto}}
 
 .all-options-view{margin-top:16px}.all-options-view[hidden],.results-strip[hidden],#singleFrequencyResults[hidden]{display:none}.all-options-view .table{overflow-x:auto}.all-options-view table{width:100%;border-collapse:collapse;font-size:12px;min-width:700px}.all-options-view th,.all-options-view td{padding:12px 10px;text-align:right;border-bottom:1px solid #e2e7d8}.all-options-view th:first-child,.all-options-view td:first-child{text-align:left}.all-options-view th{background:#f0f5e6;font-size:11px}.all-options-view tbody tr:first-child{font-weight:700;background:#f7faef}.all-options-view small{color:#778467}#modalBody .table{overflow-x:auto}#modalBody .table table{width:100%;border-collapse:collapse;font-size:11px}#modalBody .table th,#modalBody .table td{padding:9px;border-bottom:1px solid #e2e7d8;text-align:right}
+
+/* ── Immersive layer: binaural listen, calm scores, narrative ── */
+.listen-controls{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.listen-controls button{flex:1;min-width:0;padding:9px 10px;border:1px solid #a7ba87;border-radius:8px;background:#e4edcf;color:#34492d;font-size:11px;font-weight:600;cursor:pointer}
+.listen-controls button:hover{background:#d7f36e}
+#listenHere{border-color:#4d7c0f;background:#4d7c0f;color:#fff}
+#listenHere:hover{background:#3f6212}
+#listenStatus{min-height:14px}
+.map-receiver-card:has(.listen-controls){padding-bottom:10px}
+.calm-panel{margin-top:16px}
+.calm-summary{font-size:12px;line-height:1.7;color:#52603f;padding:12px 14px;background:#f0f5e6;border-radius:9px}
+.calm-badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap}
+.calm-good{background:#dcfce7;color:#166534}
+.calm-mid{background:#fef9c3;color:#854d0e}
+.calm-bad{background:#fee2e2;color:#991b1b}
+.narrative{margin:14px 0;padding:14px 16px;border-left:4px solid #65a30d;background:#f7faef;border-radius:0 9px 9px 0;font-size:12.5px;line-height:1.8;color:#3f4a35}
+.narrative strong{color:#3f6212}
+#city.night canvas{filter:brightness(.72) saturate(.72) hue-rotate(-8deg)}

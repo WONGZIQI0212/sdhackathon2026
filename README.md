@@ -2,6 +2,18 @@
 
 QuietSense is a noise-planning prototype for Malaysian townships. Explore estimated outdoor noise in Elmina Central Park, compare building floors and facades, and try barriers or planting options.
 
+**Noise maps are updated every few years. Families choose homes in seconds.** QuietSense is a noise digital twin you can stand inside: physics decides the decibels, and you can listen to the result.
+
+## What makes it different
+
+- **🎧 Stand on any spot and listen.** The "Hear this spot" control renders the selected receiver's soundscape in 8D binaural audio (Web Audio HRTF panners): every road and playground plays from its real compass direction and distance around your head. Switch between baseline and barrier scenarios and *hear* the reduction where it happens. Headphones recommended.
+- **🌙 Day-to-night scenes.** Selecting the night period switches the whole 3D twin into night mode — moonlight, glowing windows — matching the model's night corrections (playgrounds off, −5 dB roads).
+- **🏠 Calm scores per building.** Every floor × façade result the engine already computes rolls into a 0–10 calm score per building, screened against the WHO 45 dB(A) night guideline. See which floors escape the noise under each option.
+- **📖 Honest narrative.** "Compare all" adds a plain-language story where **physics decides and the text only explains** — every number quoted is passed through from the calculation result, never generated.
+- **✈️ Cinematic fly-in.** The study opens with a sweeping overview-to-street-level flight over the 3D twin.
+
+All additions follow the project's standing rule: visual and audio flourishes never enter the acoustic model — model.js remains the single source of decibels. Listening playback is normalised to a comfortable level; relative loudness between scenarios is preserved.
+
 ## Quick start — Windows
 
 1. Install **Node.js 20 or newer** from [nodejs.org](https://nodejs.org/) if it is not already installed.

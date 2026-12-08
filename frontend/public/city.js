@@ -1,7 +1,7 @@
 'use strict';
 class QuietCity{
  constructor(container,onPick,onPlace,onMove){
-  this.canvas=container;this.onPick=onPick;this.onPlace=onPlace;this.onMove=onMove;this.movingId=null;this.movePreview=null;this.draggingElement=false;this.grid=false;this.heatmap=true;this.heatmapOpacity=.8;this.mode='scenario';this.metric='dBA';this.placing=false;this.data=null;this.ready=false;this.pickMode='receiver';this.basemap=false;this.lastStudy=null;this.G=QuietMapGeometry;
+  this.canvas=container;this.onPick=onPick;this.onPlace=onPlace;this.onMove=onMove;this.movingId=null;this.movePreview=null;this.draggingElement=false;this.grid=false;this.heatmap=true;this.heatmapOpacity=.8;this.mode='scenario';this.metric='dBA';this.placing=false;this.data=null;this.ready=false;this.pickMode='receiver';this.basemap=false;this.lastStudy=null;this.introPlayed=false;this._night=null;this.G=QuietMapGeometry;
   const status=document.getElementById('mapConnection');
   try{this.map=new maplibregl.Map({container,style:{version:8,sources:{street:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'}},layers:[{id:'background',type:'background',paint:{'background-color':'#c6cdb3'}},{id:'street',type:'raster',source:'street',paint:{'raster-opacity':.8,'raster-saturation':-.55}}],light:{anchor:'viewport',color:'#ffffff',intensity:.45,position:[1.5,210,45]}},center:[101.512,3.1795],zoom:16,pitch:55,bearing:-25,maxZoom:22,minZoom:12,maxPitch:75,attributionControl:false,renderWorldCopies:false,canvasContextAttributes:{antialias:true}});}catch(error){status.textContent='3D map needs WebGL. Enable hardware acceleration and reload.';container.textContent=status.textContent;return;}
   this.map.addControl(new maplibregl.AttributionControl({compact:false,customAttribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'}),'bottom-right');this.map.addControl(new maplibregl.ScaleControl({maxWidth:100,unit:'metric'}),'bottom-left');
@@ -84,6 +84,15 @@ class QuietCity{
  set pitch(value){this.map?.easeTo({pitch:value*180/Math.PI,duration:300});}
  zoomBy(delta){this.map?.zoomTo(this.map.getZoom()+Math.sign(delta)*.75,{duration:250});}
  reset(){if(!this.map||!this.data)return;const input=this.data.draft,b=QuietModel.extents(input);this.map.fitBounds([this.G.lngLat(input,{x:0,y:b.height}),this.G.lngLat(input,{x:b.width,y:0})],{padding:65,pitch:50,bearing:-20,duration:500});}
+ /** Cinematic first-load fly-in: high overview down to street level. */
+ intro(){if(!this.map||!this.data)return;const input=this.data.draft,b=QuietModel.extents(input),c=this.G.lngLat(input,{x:b.width*.55,y:b.height*.5});
+  this.map.jumpTo({center:c,zoom:12.2,pitch:25,bearing:10});
+  setTimeout(()=>this.map.flyTo({center:c,zoom:17.4,pitch:58,bearing:-28,duration:4200,curve:1.5,easing:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2}),140);}
+ /** Sync 3D lighting with the scenario's time period. Night = night mode. */
+ syncPeriod(period){const night=period==='night';
+  if(this._night!==night){this._night=night;if(this.details?.setNight)this.details.setNight(night);if(this.details?.setLight)this.details.setLight(!night&&period==='evening');
+   document.getElementById('city').classList.toggle('night',night);}
+ }
  setData(data){this.data=data;this.draw();}
  focusReceiver(){if(!this.scene?.receiverPoint)return;this.map.easeTo({center:this.G.lngLat(this.scene.input,this.scene.receiverPoint),zoom:Math.max(19.5,this.map.getZoom()),pitch:60,duration:600});}
  focusBuilding(id){const b=this.data?.draft.town.buildings.find(b=>b.id===id);if(b)this.map.easeTo({center:this.G.lngLat(this.data.draft,{x:b.x+b.w/2,y:b.y+b.d/2}),zoom:Math.max(19,this.map.getZoom()),pitch:60,duration:450});}
@@ -103,11 +112,12 @@ class QuietCity{
   if(point)this.onPick({type:'grid',id:point.id});
  }
  draw(){if(!this.ready||!this.data)return;const study=this.data.draft.town.study?.id||'demo';this.scene=this.G.scene({...this.data,draft:this.movePreview||this.data.draft,mode:this.mode,metric:this.metric});const map=this.map;
+  this.syncPeriod(this.data.draft.conditions?.period);
   for(const id of ['areas','roads','buildings','interventions','cells','points','floor','marker'])map.getSource(id).setData(this.scene[id]);
   map.setLayoutProperty('street','visibility',this.basemap&&study!=='demo'?'visible':'none');map.setLayoutProperty('grid-points','visibility',this.grid?'visible':'none');map.setLayoutProperty('noise-cells','visibility','none');this.updateHeatmap();map.setPaintProperty('noise-cells','fill-opacity',['*',['get','opacity'],this.heatmapOpacity]);
   document.getElementById('city').closest('.map-card').classList.toggle('receiver-mode',this.pickMode==='receiver');
   this.details?.update(this.scene.input);
-  if(study!==this.lastStudy){this.lastStudy=study;this.neighborhoodView();}
+  if(study!==this.lastStudy){this.lastStudy=study;if(this.introPlayed)this.neighborhoodView();else{this.introPlayed=true;this.intro();}}
   const {receiverPoint:p,reading}=this.scene,r=this.data.receiver;
   if(p){const title=r.type==='building'?'Floor '+r.floor+' · '+r.facade:(r.grid.startsWith('p_')?'Receiver at '+p.x.toFixed(2)+', '+p.y.toFixed(2)+' m':'Receiver '+r.grid.toUpperCase()),v=this.G.value?this.G.value(reading,this.metric):this.metric==='dBA'?reading?.dBA:reading?.bands[Number(this.metric)];this.label.getElement().textContent=title+' · '+(Number.isFinite(v)?v.toFixed(1)+(this.metric==='dBA'?' dB(A)':' dB'):'awaiting compatible calculation');this.label.getElement().setAttribute('aria-label',title+' at 1.5 metres above ground');this.label.setLngLat(this.G.lngLat(this.scene.input,p));this.label.getElement().hidden=false;}else this.label.getElement().hidden=true;
   this.updateRotateHandle();

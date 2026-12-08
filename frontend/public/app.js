@@ -97,7 +97,7 @@ function refresh(){renderStudy();renderTrafficImpact();const a=active(),b=projec
  if(comparisonView){$('comparisonReceiver').textContent=receiverName()+' - all saved options compared with the locked baseline';$('allOptionsTable').innerHTML=QuietReport.comparisonTable({baseline:b,scenarios:project.scenarios,selectedReceiver:receiver},M);}
  renderMaterialComparison();
  $('traffic').disabled=busy;$('scenarioName').disabled=busy;document.querySelectorAll('#elementForm input,#elementForm select,#elementForm button').forEach(node=>node.disabled=busy);renderImportState();
- document.querySelectorAll('[data-mode]').forEach(button=>button.disabled=button.dataset.mode!=='scenario'&&!b);renderElementActions();renderQuickReceiver();renderTabs();
+ document.querySelectorAll('[data-mode]').forEach(button=>button.disabled=button.dataset.mode!=='scenario'&&!b);renderElementActions();renderQuickReceiver();renderTabs();renderCalmPanel();
 }
 function renderTabs(){const rows=[...(project.baseline?[{id:'baseline',name:'Locked baseline'}]:[]),...(preview?[{id:'preview',name:'Calculated preview'}]:[]),...project.scenarios,...(project.baseline?[{id:'all-options',name:'All options vs baseline'}]:[])];$('scenarioTabs').innerHTML=rows.map(s=>`<button data-snapshot="${s.id}" class="${s.id==='all-options'?comparisonView?'active':'':comparisonView?'':s.id==='baseline'?city.mode==='baseline'?'active':'':city.mode!=='baseline'&&activeId===s.id?'active':''}">${esc(s.name)}</button>`).join('');document.querySelectorAll('[data-snapshot]').forEach(button=>button.onclick=()=>{liveGeneration++;clearTimeout(liveTimer);const id=button.dataset.snapshot;if(id==='all-options'){comparisonView=true;refresh();return;}comparisonView=false;if(id==='baseline')setMode('baseline');else{if(!applyEditor())return;const record=id==='preview'?preview:project.scenarios.find(s=>s.id===id);activeId=id;draft=clone(record.input);setMode('scenario');renderElements();syncConditions();queueDraft();refresh();}});}
 function setMode(mode){if(mode!=='scenario'&&!project.baseline)return toast('Preview the heatmap, then lock a baseline to compare changes.');comparisonView=false;city.mode=mode;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));refresh();}
@@ -119,7 +119,7 @@ $('focusReceiver').onclick=()=>city.focusReceiver();$('expandMap').onclick=()=>{
 $('zoomIn').onclick=()=>city.zoomBy(.15);$('zoomOut').onclick=()=>city.zoomBy(-.15);$('resetView').onclick=()=>city.reset();$('tilt').onclick=()=>{city.pitch=city.pitch>1.05?.3:city.pitch+.25;};$('toggleHeatmap').onclick=()=>{city.heatmap=!city.heatmap;$('toggleHeatmap').setAttribute('aria-pressed',city.heatmap);city.draw();};$('heatmapOpacity').oninput=()=>{city.heatmapOpacity=Number($('heatmapOpacity').value)/100;city.draw();};$('toggleGrid').onclick=()=>{city.grid=!city.grid;$('toggleGrid').setAttribute('aria-pressed',city.grid);city.draw();};$('mapMetric').onchange=()=>{city.metric=$('mapMetric').value;refresh();};document.querySelectorAll('[data-mode]').forEach(button=>button.onclick=()=>setMode(button.dataset.mode));
 function modal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').showModal();}$('closeModal').onclick=()=>$('modal').close();
 function notes(){modal('What the model knows — and assumes',`<div class="callout">Synthetic screening estimates for early planning. No live measurements or certified predictions. Six octave bands: ${M.BANDS.join(', ')} Hz. Band levels are unweighted dB; the overall dB(A) combines these six bands using A-weighting.</div><h3>One fixed baseline, consistent receivers</h3><p>The backend saves baseline inputs and all receiver results once. Edited conditions never overwrite it. Every saved option uses that baseline ID and compares the same outdoor grid point. Up to three options are stored. A preview is calculated by the same backend but is not a saved option.</p><h3>Real map data and assumptions</h3><p>The Elmina study bundles OpenStreetMap roads, footprints, parks and water in a project study window. OSM geometry is unverified and may be incomplete. Traffic, road widths and missing floor counts are assumptions. Levels present in OSM are also unverified. Façades use cardinal-facing footprint edges and 3 m per floor. The map is not an official boundary. Only mapped roads inside the window contribute; external sources are omitted.</p><h3>Synthetic source spectra & propagation</h3><p>Road reference band levels at 10 m are [71, 70, 68, 65, 61, 57] dB, adjusted for per-road volume, global traffic multiplier, speed and heavy-vehicle percentage. Above 100% traffic, custom demonstration scaling multiplies the combined road-only dB value (250% gives 2.5 times the road-only value), with an equal shift in every road band. Background and playground sources are combined afterwards and are not multiplied. Demo roads use closest segment-point distance loss. Imported curved roads use finite-line energy integration so splitting a road into mapped sections does not multiply infinite-road sources. Barrier, planting, façade and wind adjustments still use the closest source point and remain simplified. Playgrounds use a synthetic speech/activity spectrum and 20 log distance loss; they are inactive at night. All source energies combine logarithmically.</p><h3>Barriers, planting & façades</h3><p>Barriers affect a source only when the path crosses the barrier and its height exceeds the source-to-receiver sight line. Demonstration band attenuation depends on clearance and frequency. Synthetic material factors and per-band caps modify this geometry estimate: concrete 1.0 / 15 dB, metal 0.8 / 12 dB, transparent 0.667 / 10 dB. These are demonstration choices, not measured performance or FHWA material coefficients. Published product ratings are separate reference information. Planting attenuation depends on the path length inside a belt and planting type; it is capped at 5 dB per belt. Planting height limits attenuation to paths below the canopy; belt width, length and type also influence the result. Single trees have a small hypothetical effect. Façade orientation applies a source-facing adjustment. Building shielding, reflections, and full diffraction are not solved.</p><h3>Costs, uncertainty & validation</h3><p>Each element has an editable estimated total cost in RM. Existing demo roads start at RM 0. Compare total town cost and change against the baseline; values are not vendor quotations. The ±3 dB sensitivity range is illustrative, not a statistical confidence interval. Field readings with device/calibration metadata can be imported on the PostgreSQL backend. Only matched readings enter comparison statistics; the engine is not automatically calibrated.</p><h3>Implementation</h3><p>Geographic WebGL map with extruded OSM building footprints, mapped roads, park/water context, street-level zoom and receiver picking, outdoor grid receivers at the study grid spacing, with overall noise comparisons at grid points. Detailed architecture, decorative street trees and parked cars are illustrative visual details, not surveyed buildings, vegetation measurements or traffic counts. Decorative landscaping does not enter acoustic calculations; use the town editor to add modeled interventions. A backend calculates and saves results. Local use stores an atomic JSON file under data/; the hosted build uses D1. The bundled Elmina study uses OSM footprints and curved roads; reviewed GeoJSON uploads can be catalogued but do not replace the active calculation map. No room acoustics, full-frequency spectrum or live sensors are included.</p><p>Model ${M.VERSION}. Every result is an estimate at a receiver; source labels describe properties, not a standalone environmental noise level.</p>`);}
-function compare(){const b=project.baseline;if(!b)return toast('Calculate the baseline first.');const unit=city.metric==='dBA'?'dB(A)':M.BANDS[Number(city.metric)]+' Hz · dB',bv=metric(b);modal('Compare the same place, across possibilities',`<h3>All options vs baseline by frequency</h3>${QuietReport.comparisonTable({baseline:b,scenarios:project.scenarios,selectedReceiver:receiver},M)}<p>Change = option minus baseline. Negative means quieter.</p><p>${esc($('receiverTitle').textContent)} · ${esc($('receiverMeta').textContent)} · ${unit}</p><div class="table-wrap"><table class="compare-table"><thead><tr><th>Snapshot</th><th>Level</th><th>Δ vs baseline</th><th>Town cost / change</th><th></th></tr></thead><tbody>${[b,...project.scenarios].map((s,i)=>{const v=metric(s),delta=v-bv,cost=s.results.cost-b.results.cost;return `<tr><td><strong>${esc(i?s.name:'Locked baseline')}</strong><br><small>${s.input.conditions.traffic}% traffic<br>${s.input.elements.length} elements · ${s.input.conditions.period}</small></td><td>${fmt(v)} ${city.metric==='dBA'?'dB(A)':'dB'}</td><td>${delta>0?'+':''}${fmt(delta)} dB</td><td>${rm(s.results.cost)}<br><small>${cost>=0?'+':'−'}${rm(Math.abs(cost))}</small></td><td>${i?`<div class="comparison-tools"><button data-load="${s.id}">Open</button><button data-remove="${s.id}">Remove</button></div>`:'Locked'}</td></tr>`;}).join('')}</tbody></table></div><p>Baseline ID: ${b.id}. All options share this fixed reference. Select another receiver or metric outside this dialog to compare it.</p>`);document.querySelectorAll('[data-load]').forEach(button=>button.onclick=()=>{const s=project.scenarios.find(s=>s.id===button.dataset.load);draft=clone(s.input);activeId=s.id;$('modal').close();syncConditions();renderElements();setMode('scenario');queueDraft();});document.querySelectorAll('[data-remove]').forEach(button=>button.onclick=()=>operation(async()=>{project=await request('scenarios/'+button.dataset.remove,'DELETE');if(activeId===button.dataset.remove)activeId=null;$('modal').close();compare();}));}
+function compare(){const b=project.baseline;if(!b)return toast('Calculate the baseline first.');const unit=city.metric==='dBA'?'dB(A)':M.BANDS[Number(city.metric)]+' Hz · dB',bv=metric(b);modal('Compare the same place, across possibilities',`<h3>All options vs baseline by frequency</h3>`+(a&&a!==b&&narrativeFor(a)?`<div class="narrative callout"><strong>What this means — </strong>${esc(narrativeFor(a))}</div>`:'')+`${QuietReport.comparisonTable({baseline:b,scenarios:project.scenarios,selectedReceiver:receiver},M)}<p>Change = option minus baseline. Negative means quieter.</p><p>${esc($('receiverTitle').textContent)} · ${esc($('receiverMeta').textContent)} · ${unit}</p><div class="table-wrap"><table class="compare-table"><thead><tr><th>Snapshot</th><th>Level</th><th>Δ vs baseline</th><th>Town cost / change</th><th></th></tr></thead><tbody>${[b,...project.scenarios].map((s,i)=>{const v=metric(s),delta=v-bv,cost=s.results.cost-b.results.cost;return `<tr><td><strong>${esc(i?s.name:'Locked baseline')}</strong><br><small>${s.input.conditions.traffic}% traffic<br>${s.input.elements.length} elements · ${s.input.conditions.period}</small></td><td>${fmt(v)} ${city.metric==='dBA'?'dB(A)':'dB'}</td><td>${delta>0?'+':''}${fmt(delta)} dB</td><td>${rm(s.results.cost)}<br><small>${cost>=0?'+':'−'}${rm(Math.abs(cost))}</small></td><td>${i?`<div class="comparison-tools"><button data-load="${s.id}">Open</button><button data-remove="${s.id}">Remove</button></div>`:'Locked'}</td></tr>`;}).join('')}</tbody></table></div><p>Baseline ID: ${b.id}. All options share this fixed reference. Select another receiver or metric outside this dialog to compare it.</p>`);document.querySelectorAll('[data-load]').forEach(button=>button.onclick=()=>{const s=project.scenarios.find(s=>s.id===button.dataset.load);draft=clone(s.input);activeId=s.id;$('modal').close();syncConditions();renderElements();setMode('scenario');queueDraft();});document.querySelectorAll('[data-remove]').forEach(button=>button.onclick=()=>operation(async()=>{project=await request('scenarios/'+button.dataset.remove,'DELETE');if(activeId===button.dataset.remove)activeId=null;$('modal').close();compare();}));}
 function download(name,text,type){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);}
 async function exportStudyData(){const report=await request('report'),a=active();report.selectedReceiver=clone(receiver);report.selectedView=comparisonView?'all-options':'single-option';report.frequencyComparison=QuietReport.comparison({...report,selectedReceiver:receiver},M);report.selectedSnapshot=a?.id;report.preview=activeId==='preview'?preview:null;report.draft=clone(draft);report.draftHasUncalculatedChanges=dirty();return report;}
 $('export').onclick=()=>operation(async()=>{const report=await exportStudyData();download('quietsense-report.html',QuietReport.render(report,M),'text/html;charset=utf-8');toast('Readable report downloaded. Open the HTML file to read or print / save as PDF.');});
@@ -234,3 +234,79 @@ const todayForImport=new Date();$('importDate').value=[todayForImport.getFullYea
 
 function invalidateImportForm(){if(!dataReview)return;dataReview=null;$('importStatus').textContent='Form changed. Upload and review again before confirming.';renderImportState();}
 $('importForm').addEventListener('input',invalidateImportForm);$('importFile').addEventListener('change',invalidateImportForm);
+
+/* ── Immersive layer: binaural listening, calm scores, honest narrative ── */
+const HEAR = window.QuietHear, INS = window.QuietInsights;
+let hearMode = 'scenario'; // or 'baseline'
+
+function listenStatus(text) { const el = $('listenStatus'); if (el) el.textContent = text || ''; }
+
+async function startListening() {
+  if (!HEAR) return toast('Audio module unavailable.');
+  const record = hearMode === 'baseline' ? project.baseline : (active() || null);
+  const target = hearMode === 'baseline' ? project.baseline : record;
+  if (!target) return toast(hearMode === 'baseline' ? 'Lock a baseline first, then listen.' : 'Calculate a scenario first, then listen.');
+  const r = (record === project.baseline) ? receiver : receiver;
+  try {
+    const state = HEAR.play(target, r, { duration: 20 });
+    if (!state.ok) { listenStatus(state.message); return toast(state.message); }
+    const src = state.sources.map(x => `${x.name} (${x.distance} m)`).join(' · ');
+    listenStatus(`Playing ${hearMode === 'baseline' ? 'baseline' : target.name || 'scenario'} · ${state.sources.length} spatial sources · headphones recommended`);
+    $('listenStop').hidden = false;
+    $('listenToggle').hidden = !project.baseline;
+    $('listenToggle').textContent = hearMode === 'scenario' ? '▶ Baseline' : '▶ Scenario';
+    toast('Stand here: sources play from their real compass direction. Use headphones.');
+  } catch (error) { listenStatus('Audio failed: ' + error.message); }
+}
+
+function toggleListen() {
+  hearMode = hearMode === 'scenario' ? 'baseline' : 'scenario';
+  startListening();
+}
+
+function stopListening() {
+  HEAR?.stop();
+  listenStatus('');
+  $('listenStop').hidden = true; $('listenToggle').hidden = true;
+}
+
+if ($('listenHere')) $('listenHere').onclick = () => { hearMode = 'scenario'; startListening(); };
+if ($('listenToggle')) $('listenToggle').onclick = toggleListen;
+if ($('listenStop')) $('listenStop').onclick = stopListening;
+if (HEAR) HEAR.onStateChange = st => { if (st === 'stopped' && $('listenStop')) stopListening(); };
+
+/* Calm scores: rendered from the active snapshot whenever it changes. */
+function renderCalmPanel() {
+  const panel = $('calmPanel'); if (!panel || !INS) return;
+  const snap = active();
+  if (!snap?.results?.receivers) { panel.hidden = true; return; }
+  const scores = INS.buildingScores(snap);
+  if (!scores.length) { panel.hidden = true; return; }
+  panel.hidden = false;
+  const worst = scores[0], best = scores[scores.length - 1];
+  const screening = INS.sleepScreening(scores);
+  $('calmSummary').innerHTML = `Least calm building: <strong>${esc(buildingName(worst.buildingId))} — ${INS.scoreLabel(worst.calm)}</strong> (${fmt(worst.meanDba)} dB(A) best façade mean). Most calm: ${esc(buildingName(best.buildingId))} — ${INS.scoreLabel(best.calm)}. ${screening.buildingsAboveWhoNight ? screening.buildingsAboveWhoNight + ' building(s) have a floor exceeding the WHO 45 dB(A) night screening line at the worst façade.' : 'No modelled floor exceeds the WHO night screening line.'}`;
+  $('calmList').innerHTML = '<table class="compare-table"><thead><tr><th>Building</th><th>Calmest façade mean</th><th>Score</th><th>Worst floor value</th><th>Quietest floor</th></tr></thead><tbody>' +
+    scores.map(b => `<tr><td>${esc(buildingName(b.buildingId))}</td><td>${fmt(b.meanDba)} dB(A)</td><td><span class="calm-badge ${b.calm >= 6.5 ? 'calm-good' : b.calm >= 5 ? 'calm-mid' : 'calm-bad'}">${b.calm.toFixed(1)} · ${INS.scoreLabel(b.calm)}</span></td><td>${fmt(b.worstDba)} dB(A)</td><td>F${b.bestFloor}</td></tr>`).join('') +
+    '</tbody></table>';
+}
+function buildingName(id) { return draft.town.buildings.find(b => b.id === id)?.name || id; }
+
+/* Honest narrative: deterministic, every number passed through. */
+function narrativeFor(snapshot) {
+  if (!INS || !project.baseline || !snapshot) return '';
+  const b = project.baseline, unit = city.metric === 'dBA' ? 'dB(A)' : 'dB' ;
+  const bv = metric(b), sv = metric(snapshot);
+  const barriers = snapshot.input.elements.filter(e => e.type === 'barrier' && e.enabled !== false);
+  const whoB = INS.unitsAboveWhoNight(b), whoS = INS.unitsAboveWhoNight(snapshot);
+  return INS.narrative({
+    receiverName: $('receiverTitle').textContent, unit,
+    baselineDba: bv, scenarioDba: sv,
+    barrierMaterial: barriers.length ? (QuietModel.BARRIER_MATERIALS[barriers[0].material]?.label || barriers[0].material) : null,
+    barrierHeight: barriers.length ? barriers[0].height : null,
+    reductionDba: Number.isFinite(bv) && Number.isFinite(sv) ? bv - sv : null,
+    costDelta: snapshot.results.cost - b.results.cost,
+    whoNightUnits: whoS.above, whoNightUnitsBaseline: whoB.above, totalUnits: whoS.total,
+    period: snapshot.input.conditions.period,
+  });
+}

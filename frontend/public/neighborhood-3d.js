@@ -10,6 +10,15 @@ const hash=s=>{let n=2166136261;for(const c of String(s)){n^=c.charCodeAt(0);n=M
 function random(seed){return()=>{seed=Math.imul(1664525,seed)+1013904223|0;return(seed>>>0)/4294967296;};}
 const inside=(p,ring)=>{let yes=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)yes=!yes;}return yes;};
 function texture(draw,size=256){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;}
+// Night windows: warm irregular lit rooms, drawn once per facade tone.
+function windowTexture(seed,tone){return texture((c,n)=>{
+ const r=random(seed);c.fillStyle=tone;c.fillRect(0,0,n,n);
+ for(let y=12;y<n-10;y+=42)for(let x=12;x<n-10;x+=34){
+  if(r()<=.42)continue;
+  c.fillStyle=['#ffe9b0','#ffd98c','#f7e3a8','#fff2cf'][Math.floor(r()*4)];
+  c.globalAlpha=.55+r()*.45;c.fillRect(x,y,20,26);
+ }
+ c.globalAlpha=1;},128);}
 function facadeTexture(tone){return texture((c,n)=>{
  c.fillStyle=tone;c.fillRect(0,0,n,n);const r=random(17);
  for(let i=0;i<1800;i++){c.fillStyle=`rgba(80,65,45,${r()*.055})`;c.fillRect(r()*n,r()*n,1,1);}
@@ -23,7 +32,7 @@ function facadeTexture(tone){return texture((c,n)=>{
 });}
 function roofTexture(){return texture((c,n)=>{c.fillStyle='#ffffff';c.fillRect(0,0,n,n);for(let y=0;y<n;y+=16){c.fillStyle='#766657';c.fillRect(0,y,n,2);for(let x=0;x<n;x+=24){c.fillStyle='#b9aea2';c.fillRect(x+(y%32?12:0),y+2,2,13);c.fillStyle='#e2dbd1';c.fillRect(x,y+3,22,2);}}});}
 class QuietNeighborhood3D{
- constructor(city){this.city=city;this.id='detailed-neighborhood';this.type='custom';this.renderingMode='3d';this.enabled=true;this.key=null;this.stats={};}
+ constructor(city){this.city=city;this.id='detailed-neighborhood';this.type='custom';this.renderingMode='3d';this.enabled=true;this.key=null;this.stats={};this.night=false;this.hi3d=null;this.hi3dUrl=null;this.lastFrameKey=null;this.MIN_ZOOM=13.5;}
  onAdd(map,gl){
   this.map=map;this.camera=new T.Camera();this.scene=new T.Scene();
   this.renderer=new T.WebGLRenderer({canvas:map.getCanvas(),context:gl,antialias:true});this.renderer.autoClear=false;this.renderer.outputColorSpace=T.SRGBColorSpace;
@@ -31,10 +40,15 @@ class QuietNeighborhood3D{
   // expanded-map mode and high-DPI windows, before the next map render.
   this.resize=()=>{const c=map.getCanvas();this.renderer.setSize(c.width,c.height,false);};map.on('resize',this.resize);
   this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
-  this.scene.add(new T.AmbientLight('#e9eef1',1.65));
   this.sun=new T.DirectionalLight('#fff2d8',2.7);this.sun.position.set(-500,-400,850);this.sun.castShadow=true;
   Object.assign(this.sun.shadow.camera,{left:-1250,right:1250,top:1250,bottom:-1250,near:1,far:4000});this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.bias=-.0002;this.sun.shadow.normalBias=.2;
   this.scene.add(this.sun);this.scene.add(this.sun.target);
+  // Night mode: ambient sun swaps for a moon + warm street glow.
+  this.ambient=new T.AmbientLight('#e9eef1',1.65);this.scene.add(this.ambient);
+  this.moon=new T.DirectionalLight('#cdd6e8',.9);this.moon.position.set(600,500,900);
+  const b=QuietModel.extents(this.city.data?.draft||undefined);this.moon.target.position.set(b.width/2,b.height/2,0);
+  this.scene.add(this.moon);this.scene.add(this.moon.target);
+  this.windowMaterials=['#e8dfce','#eee9db','#d3c6b1','#f1e9db','#d9d7c9'].map((tone,i)=>new T.MeshLambertMaterial({map:windowTexture(31+i*7,tone),side:T.DoubleSide}));
   this.facades=['#e8dfce','#eee9db','#d3c6b1','#f1e9db','#d9d7c9'].map(color=>new T.MeshLambertMaterial({map:facadeTexture(color),side:T.DoubleSide}));
   const tiles=roofTexture();this.roofs=['#9c5b40','#695d51','#a97655','#665a54','#a28b70'].map(color=>new T.MeshLambertMaterial({color,map:tiles,side:T.DoubleSide}));
   this.flat=new T.MeshLambertMaterial({color:'#b4b2a4'});this.paving=new T.MeshLambertMaterial({color:'#c5c2b4'});this.hedge=new T.MeshLambertMaterial({color:'#6d8648'});this.trim=new T.MeshLambertMaterial({color:'#f2ecdd'});this.dark=new T.MeshLambertMaterial({color:'#4b6065'});
@@ -54,6 +68,28 @@ class QuietNeighborhood3D{
  }
  setEnabled(value){this.enabled=value;this.map?.triggerRepaint();}
  setLight(warm){this.sun.color.set(warm?'#ffce8e':'#fff2d8');this.sun.position.set(warm?-800:-500,warm?300:-400,warm?450:850);this.map.triggerRepaint();}
+ setNight(on){
+  this.night=on;
+  this.sun.intensity=on?0:2.7;this.moon.intensity=on?1.15:.0;this.ambient.intensity=on?.5:1.65;
+  this.ambient.color.set(on?'#5d6b8a':'#e9eef1');
+  if(on){this.sun.castShadow=false;this.moon.castShadow=true;this.moon.shadow.copy(this.sun.shadow);}else{this.sun.castShadow=true;this.moon.castShadow=false;}
+  this.facades.forEach((m,i)=>{if(!this.night){if(m._dayMap)m.map=m._dayMap;}else{if(!m._dayMap)m._dayMap=m.map;m.map=this.windowMaterials[i%this.windowMaterials.length];}m.needsUpdate=true;});
+  const street=this.map.getStyle?null:null;
+  this.map.setLight({anchor:'map',color:on?'#3a4a6b':'#ffffff',intensity:on?.28:.45,position:on?[315,40,315]:[210,45,1.5]});
+  this.map.triggerRepaint();
+ }
+ /** Attach a Hi3D photoreal building model (GLB). Falls back silently when absent. */
+ setHi3d(url){
+  if(url===this.hi3dUrl)return;this.hi3dUrl=url;
+  if(!url){if(this.hi3d){this.scene.remove(this.hi3d);this.hi3d=null;this.map.triggerRepaint();}return;}
+  if(!T.GLTFLoader)return; // classic three.min.js build: Hi3D models need the module build
+  const loader=new T.GLTFLoader();loader.load(url,g=>{
+   if(this.hi3dUrl!==url)return;
+   if(this.hi3d)this.scene.remove(this.hi3d);
+   this.hi3d=g.scene;const b=QuietModel.extents(this.city.data?.draft||undefined);
+   this.hi3d.position.set(b.width/2,b.height/2,0);this.scene.add(this.hi3d);this.map.triggerRepaint();
+  },undefined,()=>{});
+ }
  clear(){if(!this.group)return;this.group.traverse(o=>{if(o.isMesh&&o.geometry&&!o.userData.shared)o.geometry.dispose();if(o.userData.ownedMaterial)o.material.dispose();});this.scene.remove(this.group);this.group=null;}
  box(x,y,z,w,d,h,mat,angle=0){if(!this.boxBatches.has(mat))this.boxBatches.set(mat,[]);this.boxBatches.get(mat).push({x,y,z,w,d,h,angle});}
  geometry(g,mat){
@@ -133,6 +169,7 @@ class QuietNeighborhood3D{
 
  render(gl,args){
   if(!this.enabled||!this.transform||!this.group)return;
+  if(this.map.getZoom()<this.MIN_ZOOM)return;
   const matrix=args.defaultProjectionData?.mainMatrix||args;
   this.camera.projectionMatrix=new T.Matrix4().fromArray(matrix).multiply(this.transform);this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
   this.renderer.resetState();this.renderer.render(this.scene,this.camera);this.renderer.resetState();
